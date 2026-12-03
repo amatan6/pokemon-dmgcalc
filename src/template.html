@@ -1,0 +1,885 @@
+<title>ダメ計クイック</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: 設定/フィールド / 手持ち2段 / 素早さボード / 結果 / 詳細編集 の主列と、右に定番ポケモンのサイドバー。スマホでは縦積み */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#15202b; --mute:#5c6b7a; --line:#d5dce3;
+  --me:#1d5fd1; --me-soft:#e3edfc; --op:#c8372d; --op-soft:#fbe6e3;
+  --ok:#1f8a4c; --warn:#b7791f; --bar-bg:#e4e9ee; --gold:#a8730a;
+  --font:'Noto Sans JP','Inter',system-ui,-apple-system,'Hiragino Sans',sans-serif;
+  --disp:'Space Grotesk','Noto Sans JP',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141b; --panel:#16202a; --ink:#e7edf3; --mute:#93a2b2; --line:#2a3744;
+  --me:#6ea2ff; --me-soft:#14284a; --op:#ff7b6e; --op-soft:#3a1a18;
+  --ok:#52c98a; --warn:#e5b45c; --bar-bg:#243241; --gold:#e8b84a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --panel:#16202a; --ink:#e7edf3; --mute:#93a2b2; --line:#2a3744;
+  --me:#6ea2ff; --me-soft:#14284a; --op:#ff7b6e; --op-soft:#3a1a18;
+  --ok:#52c98a; --warn:#e5b45c; --bar-bg:#243241; --gold:#e8b84a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--disp);font-size:20px;margin:0;letter-spacing:.01em}
+h2{font-size:13px;margin:0;color:var(--mute);font-weight:700;letter-spacing:.06em}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:14px 16px;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"bar bar" "top side" "bot side"}
+.bar{grid-area:bar;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.top{grid-area:top;display:grid;gap:10px;min-width:0}
+.bot{grid-area:bot;display:grid;gap:14px;min-width:0;align-content:start}
+.side{grid-area:side;min-width:0}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "top" "side" "bot"}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--mute);font-size:13px}
+.ctl label{display:inline-flex;gap:6px;align-items:center}
+select,input[type=number],input[type=search],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;min-width:0;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:5px 10px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.field{display:grid;gap:8px}
+.fgrid{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--mute)}
+.fgrid label{display:inline-flex;gap:6px;align-items:center}
+.fgrid .grp{display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;padding:3px 0}
+.fgrid .grp b{font-size:12px;color:var(--ink)}
+.teamhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.teamhead b{font-size:14px}
+.me-t b.h{color:var(--me)} .op-t b.h{color:var(--op)}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{position:relative;border:2px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px 7px;text-align:left;min-height:70px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot .nm{font-weight:700;font-size:13px;line-height:1.25;overflow-wrap:anywhere;padding-right:14px}
+.slot .sp{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.slot .sp b{color:var(--ink)}
+.slot.empty{border-style:dashed;color:var(--mute);align-items:center;justify-content:center;font-size:12px}
+.me-t .slot[aria-pressed=true]{border-color:var(--me);background:var(--me-soft)}
+.op-t .slot[aria-pressed=true]{border-color:var(--op);background:var(--op-soft)}
+.slot .lead{position:absolute;right:5px;top:4px;font-size:10px;font-weight:700;color:var(--mute);display:none}
+.slot[aria-pressed=true] .lead{display:block}
+.slot .x{position:absolute;right:2px;bottom:2px;border:0;background:none;color:var(--mute);font-size:15px;line-height:1;padding:2px 5px;border-radius:4px}
+.slot .x:hover{color:var(--op)}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chip{font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;line-height:17px;white-space:nowrap}
+.tag{font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;line-height:17px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
+.sidehead{display:grid;gap:8px;margin-bottom:8px}
+.side .panel{position:sticky;top:12px}
+@media (max-width:860px){.side .panel{position:static}}
+.plist{display:flex;flex-wrap:wrap;gap:6px;max-height:calc(100vh - 260px);min-height:160px;overflow-y:auto;align-content:flex-start;padding:2px}
+@media (max-width:860px){.plist{max-height:210px}}
+.pk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 9px 3px 6px;font-size:12.5px}
+.pk:hover{border-color:var(--ink)}
+.pk i{display:inline-flex;gap:2px}
+.pk i s{width:8px;height:8px;border-radius:50%;display:block}
+.pk small{color:var(--mute);font-variant-numeric:tabular-nums}
+.pane2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.pane2{grid-template-columns:minmax(0,1fr)}}
+.res h3,.act h3,.spd h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.res.me h3 span.who{color:var(--me)} .res.op h3 span.who{color:var(--op)}
+.act.me,.res.me{border-top:3px solid var(--me)} .act.op,.res.op{border-top:3px solid var(--op)}
+.mv{padding:8px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.mv:first-of-type{border-top:0}
+.mvh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mvn{font-weight:700}
+.cat{font-size:11.5px;color:var(--mute)}
+.eff{font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;line-height:17px;border:1px solid var(--line)}
+.eff.se{color:var(--op);border-color:var(--op)} .eff.nv{color:var(--mute)} .eff.rs{color:var(--me);border-color:var(--me)}
+.best{font-size:10.5px;font-weight:700;color:var(--ok);margin-left:auto}
+.barx{height:12px;border-radius:6px;background:var(--bar-bg);overflow:hidden;display:flex}
+.barx i{display:block;height:100%}
+.barx b{display:block;height:100%;background:var(--warn);opacity:.55}
+.res.me .barx i{background:var(--me)} .res.op .barx i{background:var(--op)}
+.mvn2{font-variant-numeric:tabular-nums;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.mvn2 .pct{font-weight:700}
+.ko{font-weight:700} .ko.k1{color:var(--op)} .ko.k2{color:var(--warn)} .ko.k3{color:var(--mute)}
+.why{font-size:11.5px;color:var(--mute)}
+/* speed board */
+.spd .verdict{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin-bottom:10px}
+.spd .verdict .big{font-family:var(--disp);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.spd .verdict .vs{color:var(--mute)}
+.spd .res-tag{font-weight:700;border-radius:6px;padding:2px 9px}
+.spd .res-tag.me{background:var(--me-soft);color:var(--me)} .spd .res-tag.op{background:var(--op-soft);color:var(--op)} .spd .res-tag.tie{background:var(--bar-bg)}
+.srow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 9.5em;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}
+.srow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .n s{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;text-decoration:none}
+.srow.me .n s{background:var(--me)} .srow.op .n s{background:var(--op)}
+.srow .tr{height:10px;border-radius:5px;background:var(--bar-bg);overflow:hidden}
+.srow .tr i{display:block;height:100%;opacity:.45}
+.srow.me .tr i{background:var(--me)} .srow.op .tr i{background:var(--op)}
+.srow.act .tr i{opacity:1}
+.srow.act .n{font-weight:700}
+.srow .v{text-align:right;font-variant-numeric:tabular-nums}
+.srow .v small{color:var(--mute)}
+.srow .v b{font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0;text-align:center}
+.stats div{background:var(--bg);border-radius:6px;padding:3px 0;font-variant-numeric:tabular-nums}
+.stats small{display:block;color:var(--mute);font-size:10.5px}
+.stats b{font-size:13px}
+.up{color:var(--op)} .dn{color:var(--me)}
+.hint{color:var(--mute);font-size:13px;padding:6px 2px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px 11px;font-size:13px}
+.btn:hover{border-color:var(--ink)}
+.ed{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.row label{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--mute)}
+.evg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.evg label{display:grid;gap:2px;font-size:11px;color:var(--mute);text-align:center}
+.evg input{width:100%;text-align:center;padding:5px 2px}
+.mvsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mvsel input{width:100%}
+.gl{font-size:11.5px;color:var(--mute);font-weight:700;letter-spacing:.04em}
+details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
+.note{font-size:12px;color:var(--mute)}
+/* check rows inside speed / damage frames */
+.dmgs{display:flex;flex-direction:column;gap:14px}
+.ckbox{display:grid;gap:6px;margin:0 0 10px;padding:9px 10px;border-radius:8px;background:var(--bg)}
+.ckrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ckrow .who{font-size:12px;font-weight:700;min-width:6.5em;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckrow.me .who{color:var(--me)} .ckrow.op .who{color:var(--op)}
+.ck{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 7px;font-size:12.5px;background:var(--panel);cursor:pointer;user-select:none;line-height:1.5}
+.ck input{margin:0;width:14px;height:14px}
+.ckrow.me .ck input{accent-color:var(--me)} .ckrow.op .ck input{accent-color:var(--op)}
+.ckrow.me .ck.on{border-color:var(--me);background:var(--me-soft)} .ckrow.op .ck.on{border-color:var(--op);background:var(--op-soft)}
+.ckrow.all .ck.on{border-color:var(--ink)}
+.clr{margin-left:auto;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.clr:hover{border-color:var(--op);color:var(--op)}
+.order{font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px;background:var(--ink);color:var(--bg)}
+.order.second{background:var(--bar-bg);color:var(--mute)}
+/* quick matchup panel */
+.quick .qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.quick .qgrid{grid-template-columns:minmax(0,1fr)}}
+.qcol{display:grid;gap:7px;border-radius:9px;padding:10px;background:var(--bg);min-width:0}
+.qcol.me{box-shadow:inset 3px 0 0 var(--me)} .qcol.op{box-shadow:inset 3px 0 0 var(--op)}
+.qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
+.qh .sp{margin-left:auto;font-size:12px;color:var(--mute)} .qh .sp b{font-family:var(--disp);font-size:18px;color:var(--ink)}
+.qrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ql{font-size:11px;color:var(--mute);font-weight:700;width:4.2em;flex:none;letter-spacing:.03em}
+.qb{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12.5px;line-height:1.4}
+.qb:hover{border-color:var(--ink)}
+.qb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.qcol.me .qb[aria-pressed=true]{background:var(--me);border-color:var(--me);color:#fff}
+.qcol.op .qb[aria-pressed=true]{background:var(--op);border-color:var(--op);color:#fff}
+.rk{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--panel);overflow:hidden;font-size:12px}
+.rk span{padding:0 4px;min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums}
+.rk span b{font-weight:700}
+.rk button{border:0;background:none;width:24px;height:24px;font-size:15px;line-height:1;color:var(--mute)}
+.rk button:hover{color:var(--ink);background:var(--bar-bg)}
+.rk.on{border-color:var(--warn)}
+.qb small{opacity:.75}
+.qcol select{padding:2px 5px;font-size:12px}
+.srow .v .alt{display:block;font-size:10.5px;color:var(--gold)}
+@media (prefers-reduced-motion:no-preference){.barx i,.barx b,.srow .tr i{transition:width .15s}}
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <h1>ダメ計クイック</h1>
+    <div class="ctl"><label>Lv <select id="g-L"><option value="50">50</option><option value="100">100</option></select></label></div>
+  </header>
+
+  <section class="top">
+    <div class="panel field">
+      <h2>フィールド</h2>
+      <div class="fgrid">
+        <span class="note" id="f-auto" style="flex-basis:100%"></span>
+        <span class="grp"><label>天候 <select id="f-weather">
+          <option value="">なし</option><option value="sun">はれ</option><option value="rain">あめ</option><option value="sand">すなあらし</option><option value="snow">ゆき</option>
+          <option value="hsun">おおひでり</option><option value="hrain">おおあめ</option><option value="wind">らんきりゅう</option></select></label>
+        <label>フィールド <select id="f-terrain"><option value="">なし</option><option value="el">エレキ</option><option value="gr">グラス</option><option value="ps">サイコ</option><option value="fa">ミスト</option></select></label></span>
+        <span class="grp"><label><input type="checkbox" id="f-crit"> 急所</label>
+        <label><input type="checkbox" id="f-dbl"> ダブル</label>
+        <label><input type="checkbox" id="f-help"> てだすけ</label>
+        <label><input type="checkbox" id="f-tr"> トリックルーム</label></span>
+        <span class="grp"><b style="color:var(--me)">自分側</b>
+          <label>壁 <select id="f-scr-me"></select></label>
+          <label><input type="checkbox" id="f-tw-me"> おいかぜ</label>
+          <label><input type="checkbox" id="f-fg-me"> フレンドガード</label></span>
+        <span class="grp"><b style="color:var(--op)">相手側</b>
+          <label>壁 <select id="f-scr-op"></select></label>
+          <label><input type="checkbox" id="f-tw-op"> おいかぜ</label>
+          <label><input type="checkbox" id="f-fg-op"> フレンドガード</label></span>
+      </div>
+    </div>
+    <div class="panel me-t">
+      <div class="teamhead"><b class="h">自分の手持ち（プリセット）</b><span class="note">クリックで先発に選択</span></div>
+      <div class="slots" id="slots-me"></div>
+    </div>
+    <div class="panel op-t">
+      <div class="teamhead"><b class="h">相手の手持ち</b><span><button class="btn" data-act="clear-op">クリア</button></span></div>
+      <div class="slots" id="slots-op"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <div class="sidehead">
+        <h2>定番ポケモン</h2>
+        <span class="seg" role="group" aria-label="追加先">
+          <button data-act="addto" data-v="op" aria-pressed="true">相手に追加</button>
+          <button data-act="addto" data-v="me" aria-pressed="false">自分に追加</button>
+        </span>
+        <label class="ctl">相手の想定耐久
+          <select id="g-assume"><option value="none">無振り</option><option value="h">HP252</option><option value="hb">HP252 防御252</option><option value="hd">HP252 特防252</option></select>
+        </label>
+        <input type="search" id="q" placeholder="名前で検索（ひらがなOK）" autocomplete="off">
+      </div>
+      <div class="plist" id="plist"></div>
+      <p class="note" style="margin:8px 0 0">数字は素早さ種族値。収録外は「＋カスタム」で種族値を入力できます。</p>
+    </div>
+  </aside>
+
+  <section class="bot">
+    <div class="panel spd" id="spd"></div>
+    <div class="dmgs" id="dmgs">
+      <div class="panel res me" id="res-me"></div>
+      <div class="panel res op" id="res-op"></div>
+    </div>
+    <div class="pane2">
+      <div class="panel act me"><div id="sum-me"></div><div id="edit-me"></div></div>
+      <div class="panel act op"><div id="sum-op"></div><div id="edit-op"></div></div>
+    </div>
+    <p class="note" id="foot"></p>
+  </section>
+</div>
+<datalist id="dl"></datalist><datalist id="dlm"></datalist>
+
+<script>
+/* ================= データ ================= */
+const DEX_RAW=`/*@DEX@*/`;
+const MOVE_RAW=`/*@MOVES@*/`;
+const FORM_RAW=`/*@FORMS@*/`;
+const GMAX_RAW=`/*@GMAX@*/`;
+const ZTYPE_RAW=`/*@ZTYPE@*/`;
+const ZSIG_RAW=`/*@ZSIG@*/`;
+const TYPES={no:['ノーマル','#8f9387'],fi:['ほのお','#e8642c'],wa:['みず','#3b83e0'],el:['でんき','#d9a60b'],gr:['くさ','#3fa14a'],ic:['こおり','#4bb7c9'],fg:['かくとう','#c13f3a'],po:['どく','#9a4fb8'],gd:['じめん','#b58a45'],fl:['ひこう','#7b92e6'],ps:['エスパー','#e0508a'],bu:['むし','#8aa31f'],ro:['いわ','#a89a5f'],gh:['ゴースト','#5d4f91'],dr:['ドラゴン','#4a4ccc'],da:['あく','#4d4440'],st:['はがね','#6b8796'],fa:['フェアリー','#d96fb0'],sl:['ステラ','#5a8fa8']};
+const TK=Object.keys(TYPES).filter(t=>t!=='sl');
+const CH={no:{ro:.5,gh:0,st:.5},fi:{fi:.5,wa:.5,gr:2,ic:2,bu:2,ro:.5,dr:.5,st:2},wa:{fi:2,wa:.5,gr:.5,gd:2,ro:2,dr:.5},el:{wa:2,el:.5,gr:.5,gd:0,fl:2,dr:.5},gr:{fi:.5,wa:2,gr:.5,po:.5,gd:2,fl:.5,bu:.5,ro:2,dr:.5,st:.5},ic:{fi:.5,wa:.5,gr:2,ic:.5,gd:2,fl:2,dr:2,st:.5},fg:{no:2,ic:2,po:.5,fl:.5,ps:.5,bu:.5,ro:2,gh:0,da:2,st:2,fa:.5},po:{gr:2,po:.5,gd:.5,ro:.5,gh:.5,st:0,fa:2},gd:{fi:2,el:2,gr:.5,po:2,fl:0,bu:.5,ro:2,st:2},fl:{el:.5,gr:2,fg:2,bu:2,ro:.5,st:.5},ps:{fg:2,po:2,ps:.5,da:0,st:.5},bu:{fi:.5,gr:2,fg:.5,po:.5,fl:.5,ps:2,gh:.5,da:2,st:.5,fa:.5},ro:{fi:2,ic:2,fg:.5,gd:.5,fl:2,bu:2,st:.5},gh:{no:0,ps:2,gh:2,da:.5},dr:{dr:2,st:.5,fa:0},da:{fg:.5,ps:2,gh:2,da:.5,fa:.5},st:{fi:.5,wa:.5,el:.5,ic:2,ro:2,st:.5,fa:2},fa:{fi:.5,fg:2,po:.5,dr:2,da:2,st:.5}};
+const DEX={};DEX_RAW.split('\n').forEach(l=>{if(!l)return;const[n,t,b,ab,m]=l.split('|');DEX[n]={t:t.split(','),b:b.split(',').map(Number),ab:(ab||'').split(',').filter(Boolean),mv:m?m.split(','):null}});
+const MV={};MOVE_RAW.split('\n').forEach(l=>{if(!l)return;const[n,t,c,p,f,pr]=l.split('|');MV[n]={t,c,p:+p,f:f==='-'?'':f,pr:+pr||0}});
+const FORMS={};FORM_RAW.split('\n').forEach(l=>{if(!l)return;const[b,n,t,s,ab,k]=l.split('|');(FORMS[b]=FORMS[b]||[]).push({n,t:t.split(','),b:s.split(',').map(Number),ab,k})});
+const GMAX={};GMAX_RAW.split('\n').forEach(l=>{if(!l)return;const[b,n,t]=l.split('|');GMAX[b]={n,t}});
+const ZT={};ZTYPE_RAW.split('\n').forEach(l=>{if(!l)return;const[t,n]=l.split('|');ZT[t]=n});
+const ZSIG=ZSIG_RAW.split('\n').filter(Boolean).map(l=>{const[n,t,p,b,m]=l.split('|');return{n,t,p:+p,b,m}});
+const FORMBASE={};for(const[b,l]of Object.entries(FORMS))for(const f of l)FORMBASE[f.n]=Object.assign({base:b},f);
+const MAXN={no:'ダイアタック',fi:'ダイバーン',wa:'ダイストリーム',el:'ダイサンダー',gr:'ダイソウゲン',ic:'ダイアイス',fg:'ダイナックル',po:'ダイアシッド',gd:'ダイアース',fl:'ダイジェット',ps:'ダイサイコ',bu:'ダイワーム',ro:'ダイロック',gh:'ダイホロウ',dr:'ダイドラグーン',da:'ダイアーク',st:'ダイスチル',fa:'ダイフェアリー'};
+const POP=['ガブリアス','ミライドン','コライドン','ハバタクカミ','ウーラオス(いちげき)','ウーラオス(れんげき)','ドラパルト','ザシアン(けんのおう)','ザマゼンタ(たてのおう)','ムゲンダイナ','カイオーガ','グラードン','レックウザ','バドレックス(こくばじょうのすがた)','バドレックス(はくばじょうのすがた)','テラパゴス','ランドロス(れいじゅう)','ボルトロス(れいじゅう)','トルネロス(れいじゅう)','ガオガエン','カプ・コケコ','カプ・レヒレ','カプ・ブルル','カプ・テテフ','サーフゴー','ミミッキュ','カイリュー','バンギラス','ボーマンダ','メタグロス','ルカリオ','ゲッコウガ','サーナイト','ニンフィア','トゲキッス','アーマーガア','ドヒドイデ','ナットレイ','ヒードラン','ディンルー','パオジアン','イーユイ','チオンジェン','テツノブジン','テツノツツミ','テツノカイナ','セグレイブ','キラフロル','カミツオロチ','トドロクツキ','ウネルミナモ','ブリジュラス','ガチグマ(アカツキ)','オーガポン(いどのめん)','オーガポン(かまどのめん)','オーガポン(いしずえのめん)','ラウドボーン','マスカーニャ','オーロンゲ','ウォッシュロトム','ヒートロトム','リザードン','ミュウツー','ゲンガー','ハピナス','モロバレル','イエッサン','インテレオン','エースバーン','ゴリランダー','ヤバソチャ','イルカマン(マイティ)','ドドゲザン','モモワロウ'].filter(n=>DEX[n]);
+const NAT={none:['補正なし',-1,-1],ijippari:['いじっぱり (A↑C↓)',1,3],yuukan:['ゆうかん (A↑S↓)',1,5],samishigari:['さみしがり (A↑B↓)',1,2],yancha:['やんちゃ (A↑D↓)',1,4],hikaeme:['ひかえめ (C↑A↓)',3,1],reisei:['れいせい (C↑S↓)',3,5],ottori:['おっとり (C↑B↓)',3,2],ukkari:['うっかりや (C↑D↓)',3,4],okubyou:['おくびょう (S↑A↓)',5,1],youki:['ようき (S↑C↓)',5,3],mujaki:['むじゃき (S↑D↓)',5,4],sekkachi:['せっかち (S↑B↓)',5,2],zubutoi:['ずぶとい (B↑A↓)',2,1],wanpaku:['わんぱく (B↑C↓)',2,3],nonki:['のんき (B↑S↓)',2,5],nonoki:['のうてんき (B↑D↓)',2,4],odayaka:['おだやか (D↑A↓)',4,1],shinchou:['しんちょう (D↑C↓)',4,3],namaiki:['なまいき (D↑S↓)',4,5],otonashii:['おとなしい (D↑B↓)',4,2]};
+const ITEMS={'':'なし',scarf:'こだわりスカーフ',band:'こだわりハチマキ',specs:'こだわりメガネ',orb:'いのちのたま',belt:'たつじんのおび',plate:'タイプ強化 (×1.2)',mild:'ちからのハチマキ/ものしりメガネ',vest:'とつげきチョッキ',evio:'しんかのきせき',ball:'でんきだま',balloon:'ふうせん'};
+const SCREENS={'':'なし',ref:'リフレクター',lsc:'ひかりのかべ',aur:'オーロラベール'};
+const SN=['HP','攻撃','防御','特攻','特防','素早'];
+const RANKS=[...Array(13)].map((_,i)=>i-6);
+const ASSUME={none:[0,0,0,0,0,0],h:[32,0,0,0,0,0],hb:[32,0,32,0,0,0],hd:[32,0,0,0,32,0]};
+const ev2sp=e=>e>0?Math.min(32,Math.round((e+4)/8)):0;
+/* 計算に効く特性 */
+const AB_FX=['ドラゴンスキン','ほのおのたてがみ','メガソーラー','ちからもち','ヨガパワー','はりきり','こんじょう','ごりむちゅう','テクニシャン','てきおうりょく','すてみ','ちからずく','かたいツメ','てつのこぶし','がんじょうあご','きれあじ','メガランチャー','パンクロック','はがねのせいしん','はがねつかい','トランジスタ','りゅうのあぎと','すなのちから','ノーマルスキン','フェアリースキン','スカイスキン','フリーズスキン','エレキスキン','かたやぶり','ターボブレイズ','テラボルテージ','ブレインフォース','スナイパー','いろめがね','すいほう','ひひいろのこどう','ハドロンエンジン','しんりょく','もうか','げきりゅう','むしのしらせ','サンパワー','クォークチャージ','こだいかっせい','わざわいのうつわ','わざわいのつるぎ','わざわいのおふだ','わざわいのたま','ふゆう','ちくでん','ひらいしん','でんきエンジン','ちょすい','よびみず','かんそうはだ','もらいび','そうしょく','どしょく','ふしぎなまもり','ぼうおん','ぼうだん','たいねつ','あついしぼう','こおりのりんぷん','マルチスケイル','ファントムガード','テラスシェル','ハードロック','フィルター','プリズムアーマー','ファーコート','くさのけがわ','ふしぎなうろこ','もふもふ','すいすい','ようりょくそ','すなかき','ゆきかき','サーフテール','かるわざ','はやあし','スロースタート'];
+
+/* ================= 計算 ================= */
+const rankMul=r=>r>=0?(2+r)/2:2/(2-r);
+function view(m){
+  const f=m.form?(FORMS[m.n]||[]).find(x=>x.n===m.form):null;
+  return Object.assign({},m,{t:(f?f.t:m.t).filter(Boolean),b:f?f.b:m.b,_f:f});
+}
+function defTypes(v){return v.tera&&v.tera!=='sl'?[v.tera]:v.t}
+function typeEff(mt,v){let e=1;for(const d of defTypes(v)){const x=(CH[mt]||{})[d];e*=x===undefined?1:x}return e}
+const isDyn=v=>v.pw==='dyn'||v.pw==='gmax';
+function stat(v,i,L){
+  const sp=v.sp?v.sp[i]:0,e=sp>0?Math.min(252,8*sp-4):0,iv=v.iv?v.iv[i]:31,b=v.b[i];
+  const base=Math.floor((2*b+iv+Math.floor(e/4))*L/100);
+  if(i===0){let h=b===1?1:base+L+10;if(isDyn(v))h=Math.floor(h*(1.5+0.05*(v.dlv??10)));return h}
+  const n=NAT[v.nat]||NAT.none;let k=1;if(n[1]===i)k=1.1;else if(n[2]===i)k=.9;
+  return Math.floor((base+5)*k);
+}
+const curHP=(v,L)=>Math.max(1,Math.floor(stat(v,0,L)*(v.hp??100)/100));
+const WSET={'ひでり':'sun','ひひいろのこどう':'sun','あめふらし':'rain','すなおこし':'sand','ゆきふらし':'snow','おわりのだいち':'hsun','はじまりのうみ':'hrain','デルタストリーム':'wind'};
+const TSET={'エレキメイカー':'el','ハドロンエンジン':'el','グラスメイカー':'gr','サイコメイカー':'ps','ミストメイカー':'fa'};
+const WN={sun:'はれ',rain:'あめ',sand:'すなあらし',snow:'ゆき',hsun:'おおひでり',hrain:'おおあめ',wind:'らんきりゅう'},TN={el:'エレキ',gr:'グラス',ps:'サイコ',fa:'ミスト'};
+/* 先発の特性で天候・フィールドを自動設定（手動指定が優先） */
+function effF(){
+  const F=Object.assign({L:S.L},S.F);F.auto=[];
+  for(const m of [act('me'),act('op')]){if(!m)continue;const ab=view(m).ab||m.ab;
+    if(!S.F.weather&&WSET[ab]){F.weather=WSET[ab];F.auto.push(WN[F.weather]+'（'+ab+'）')}
+    if(!S.F.terrain&&TSET[ab]){F.terrain=TSET[ab];F.auto.push(TN[F.terrain]+'フィールド（'+ab+'）')}}
+  return F;
+}
+function weatherOf(F){return F.weather}
+function terrainOf(F){return F.terrain}
+const isSun=w=>w==='sun'||w==='hsun', isRain=w=>w==='rain'||w==='hrain';
+function grounded(v){return !defTypes(v).includes('fl')&&v.ab!=='ふゆう'&&v.item!=='balloon'}
+function speedOf(m,side,F){
+  const v=view(m),L=S.L;let s=stat(v,5,L);const notes=[];
+  s=Math.floor(s*rankMul(v.rk[4]||0));if(v.rk[4])notes.push('ランク'+(v.rk[4]>0?'+':'')+v.rk[4]);
+  const w=F.weather,t=F.terrain;let k=1;
+  if(v.item==='scarf'){k*=1.5;notes.push('スカーフ')}
+  const ab=v.ab;
+  if((ab==='すいすい'&&isRain(w))||(ab==='ようりょくそ'&&isSun(w))||(ab==='すなかき'&&w==='sand')||(ab==='ゆきかき'&&w==='snow')||(ab==='サーフテール'&&t==='el')||(ab==='かるわざ'&&v.on)){k*=2;notes.push(ab)}
+  if(ab==='はやあし'&&v.on){k*=1.5;notes.push(ab)}
+  if((ab==='クォークチャージ'&&(t==='el'||v.on))||(ab==='こだいかっせい'&&(isSun(w)||v.on))){if(bestStat(v,L)===5){k*=1.5;notes.push(ab)}}
+  if(ab==='スロースタート'&&v.on){k*=.5;notes.push(ab)}
+  if(F.tw[side]){k*=2;notes.push('おいかぜ')}
+  if(v.st==='par'&&ab!=='はやあし'){k*=.5;notes.push('まひ')}
+  return{raw:stat(v,5,L),v:Math.floor(s*k),notes};
+}
+function bestStat(v,L){let bi=1,bv=-1;for(let i=1;i<=5;i++){const x=stat(v,i,L)*rankMul(v.rk[i-1]||0);if(x>bv){bv=x;bi=i}}return bi}
+function maxPow(t,p){if(t==='fg'||t==='po')return p<=40?70:p<=50?75:p<=60?80:p<=70?85:p<=100?90:p<=140?95:100;return p<=40?90:p<=50?100:p<=60?110:p<=70?120:p<=100?130:p<=140?140:150}
+function zPow(p){return p<=55?100:p<=65?120:p<=75?140:p<=85?160:p<=95?175:p<=100?180:p<=110?185:p<=125?190:p<=130?195:200}
+const SKIN={'ドラゴンスキン':'dr','フェアリースキン':'fa','スカイスキン':'fl','フリーズスキン':'ic','エレキスキン':'el'};
+/* 技を実際に使う形に変換（ダイマックス/Z/特性・テラバースト等） */
+function moveInfo(name,a,d,F){
+  const b=MV[name];if(!b)return null;
+  let mv={name,base:name,t:b.t,c:b.c,p:b.p,f:b.f,pr:b.pr,kind:'',boost:1};
+  const L=F.L,w=weatherOf(F,a,d),ter=terrainOf(F,a,d);
+  // 技ごとの特殊処理
+  if(name==='テラバースト'&&a.tera){if(a.tera!=='sl')mv.t=a.tera;else mv.p=100;mv.c=stat(a,1,L)*rankMul(a.rk[0])>stat(a,3,L)*rankMul(a.rk[2])?'P':'S'}
+  if(name==='フォトンゲイザー'||name==='シェルアームズ')mv.c=stat(a,1,L)*rankMul(a.rk[0])>stat(a,3,L)*rankMul(a.rk[2])?'P':'S';
+  if(name==='ウェザーボール'&&w&&w!=='wind'){mv.p=100;mv.t=isSun(w)?'fi':isRain(w)?'wa':w==='sand'?'ro':'ic'}
+  if(name==='だいちのはどう'&&ter&&grounded(a)){mv.p=100;mv.t=ter}
+  if(['ふんか','しおふき','ドラゴンエナジー'].includes(name))mv.p=Math.max(1,Math.floor(150*(a.hp??100)/100));
+  if(name==='ライジングボルト'&&ter==='el'&&grounded(d))mv.p*=2;
+  if(name==='からげんき'&&a.st)mv.p=140;
+  if(name==='アクロバット'&&!a.item)mv.p=110;
+  if(name==='ジャイロボール'){const sa=speedOf(a,'x',F0(F)).v,sd=speedOf(d,'x',F0(F)).v;mv.p=Math.min(150,Math.floor(25*sd/Math.max(1,sa))+1)}
+  if(name==='エレキボール'){const r=speedOf(a,'x',F0(F)).v/Math.max(1,speedOf(d,'x',F0(F)).v);mv.p=r>=4?150:r>=3?120:r>=2?80:r>=1?60:40}
+  // スキン系特性
+  if(!a.pw||a.pw==='none'){
+    if(a.ab==='ノーマルスキン'){mv.t='no';mv.boost*=1.2}
+    else if(SKIN[a.ab]&&mv.t==='no'){mv.t=SKIN[a.ab];mv.boost*=1.2}
+  }
+  // ダイマックス / キョダイマックス
+  if(isDyn(a)){
+    const g=a.pw==='gmax'&&GMAX[a.n];
+    if(g&&g.t===mv.t){mv.name=g.n;mv.p=160;mv.kind='gmax'}
+    else{mv.name=MAXN[mv.t];mv.p=maxPow(mv.t,mv.p);mv.kind='max'}
+    mv.f='';
+  }else if(a.pw==='z'){
+    const sig=ZSIG.find(z=>z.b===a.n&&z.m===name);
+    if(sig){mv.name=sig.n;mv.t=sig.t;if(sig.p>0)mv.p=sig.p;mv.kind='z'}
+    else{mv.name=ZT[mv.t]||'Zわざ';mv.p=zPow(mv.p);mv.kind='z'}
+    mv.f='';
+  }
+  return mv;
+}
+function F0(F){return Object.assign({},F,{tw:{x:false}})}
+function calc(att0,def0,name,F,aSide){
+  const a=view(att0),d=view(def0),L=F.L;
+  const mv=moveInfo(name,a,d,F);if(!mv)return null;
+  const why=[];
+  const w=weatherOf(F,a,d),ter=terrainOf(F,a,d);
+  const brk=['かたやぶり','ターボブレイズ','テラボルテージ'].includes(a.ab);
+  const dab=brk?'':d.ab;
+  const phys=mv.c==='P';
+  // --- タイプ相性・無効 ---
+  let e=typeEff(mv.t,d);
+  if(F.weather==='wind'&&defTypes(d).includes('fl')&&(CH[mv.t]||{}).fl===2)e/=2;
+  if(d.tera==='sl'&&false)e=e;
+  const IMM={'ふゆう':'gd','ちくでん':'el','ひらいしん':'el','でんきエンジン':'el','ちょすい':'wa','よびみず':'wa','かんそうはだ':'wa','もらいび':'fi','そうしょく':'gr','どしょく':'gd'};
+  if(IMM[dab]===mv.t&&!mv.kind){e=0;why.push(dab+'で無効')}
+  if(mv.t==='gd'&&d.item==='balloon'){e=0;why.push('ふうせん')}
+  if(dab==='ふしぎなまもり'&&e<=1&&e>0){e=0;why.push('ふしぎなまもり')}
+  if(dab==='ぼうおん'&&mv.f.includes('u')){e=0;why.push('ぼうおん')}
+  if(dab==='ぼうだん'&&mv.f.includes('v')){e=0;why.push('ぼうだん')}
+  if(F.weather==='hsun'&&mv.t==='wa'){e=0;why.push('おおひでり')}
+  if(F.weather==='hrain'&&mv.t==='fi'){e=0;why.push('おおあめ')}
+  if(ter==='ps'&&grounded(d)&&mv.pr>0&&!mv.kind){e=0;why.push('サイコフィールドで先制技無効')}
+  // --- 威力補正 ---
+  let pk=mv.boost;
+  const tera=a.tera,ot=a.t;
+  if(tera&&tera!=='sl'&&tera===mv.t&&mv.p<60&&mv.pr<=0&&!mv.kind&&!mv.f.includes('m'))mv.p=60;
+  if(a.ab==='テクニシャン'&&mv.p<=60&&!mv.kind)pk*=1.5;
+  if(a.ab==='すてみ'&&mv.f.includes('r'))pk*=1.2;
+  if(a.ab==='ちからずく'&&mv.f.includes('e'))pk*=1.3;
+  if(a.ab==='かたいツメ'&&mv.f.includes('c'))pk*=1.3;
+  if(a.ab==='てつのこぶし'&&mv.f.includes('p'))pk*=1.2;
+  if(a.ab==='がんじょうあご'&&mv.f.includes('b'))pk*=1.5;
+  if(a.ab==='きれあじ'&&mv.f.includes('k'))pk*=1.5;
+  if(a.ab==='メガランチャー'&&mv.f.includes('h'))pk*=1.5;
+  if(a.ab==='パンクロック'&&mv.f.includes('u'))pk*=1.3;
+  if((a.ab==='はがねのせいしん'||a.ab==='はがねつかい')&&mv.t==='st')pk*=1.5;
+  if(a.ab==='トランジスタ'&&mv.t==='el')pk*=1.3;
+  if(a.ab==='ほのおのたてがみ'&&mv.t==='fi')pk*=1.5;
+  if(a.ab==='りゅうのあぎと'&&mv.t==='dr')pk*=1.5;
+  if(a.ab==='すなのちから'&&w==='sand'&&['ro','gd','st'].includes(mv.t))pk*=1.3;
+  if(a.on&&((a.ab==='しんりょく'&&mv.t==='gr')||(a.ab==='もうか'&&mv.t==='fi')||(a.ab==='げきりゅう'&&mv.t==='wa')||(a.ab==='むしのしらせ'&&mv.t==='bu')))pk*=1.5;
+  if(dab==='かんそうはだ'&&mv.t==='fi')pk*=1.25;
+  if(F.help)pk*=1.5;
+  if(a.item==='plate'&&!mv.kind)pk*=1.2;
+  if(a.item==='mild')pk*=1.1;
+  if(grounded(a)&&((ter==='el'&&mv.t==='el')||(ter==='gr'&&mv.t==='gr')||(ter==='ps'&&mv.t==='ps')))pk*=1.3;
+  if(ter==='gr'&&['じしん','じならし','マグニチュード'].includes(mv.base)&&grounded(d))pk*=.5;
+  if(ter==='fa'&&mv.t==='dr'&&grounded(d))pk*=.5;
+  const pow=Math.max(1,Math.floor(mv.p*pk));
+  // --- 攻撃・防御 ---
+  let ai=phys?1:3,di=phys?2:4,src=a,ari=phys?0:2;
+  if(mv.base==='ボディプレス'){ai=2;ari=1}
+  if(mv.base==='イカサマ'){src=d}
+  if(['サイコショック','サイコブレイク','しんぴのつるぎ'].includes(mv.base))di=2;
+  let ar=src.rk[ari]||0,dr=d.rk[di-1]||0;
+  if(F.crit){ar=Math.max(0,ar);dr=Math.min(0,dr)}
+  if(['せいなるつるぎ','DDラリアット','ドレインパンチ'].includes(mv.base)&&mv.base!=='ドレインパンチ')dr=0;
+  let A=Math.floor(stat(src,ai,L)*rankMul(ar)),D=Math.floor(stat(d,di,L)*rankMul(dr));
+  let ak=1,dk=1;
+  if(phys&&(a.ab==='ちからもち'||a.ab==='ヨガパワー'))ak*=2;
+  if(phys&&a.ab==='はりきり')ak*=1.5;
+  if(phys&&a.ab==='こんじょう'&&a.st)ak*=1.5;
+  if(phys&&a.ab==='ごりむちゅう')ak*=1.5;
+  if(a.ab==='すいほう'&&mv.t==='wa')ak*=2;
+  if(!phys&&a.ab==='サンパワー'&&isSun(w))ak*=1.5;
+  if(phys&&a.ab==='ひひいろのこどう'&&isSun(w))ak*=4/3;
+  if(!phys&&a.ab==='ハドロンエンジン'&&ter==='el')ak*=4/3;
+  if((a.ab==='クォークチャージ'&&(ter==='el'||a.on))||(a.ab==='こだいかっせい'&&(isSun(w)||a.on))){if(bestStat(a,L)===ai)ak*=1.3}
+  if((d.ab==='クォークチャージ'&&(ter==='el'||d.on))||(d.ab==='こだいかっせい'&&(isSun(w)||d.on))){if(bestStat(d,L)===di)dk*=1.3}
+  if(a.item==='band'&&phys&&!isDyn(a))ak*=1.5;
+  if(a.item==='specs'&&!phys&&!isDyn(a))ak*=1.5;
+  if(a.item==='ball'&&/^ピカチュウ/.test(a.n))ak*=2;
+  if(phys&&d.ab==='わざわいのおふだ'&&a.ab!=='わざわいのおふだ')ak*=.75;
+  if(!phys&&d.ab==='わざわいのうつわ'&&a.ab!=='わざわいのうつわ')ak*=.75;
+  if(di===2&&a.ab==='わざわいのつるぎ'&&d.ab!=='わざわいのつるぎ')dk*=.75;
+  if(di===4&&a.ab==='わざわいのたま'&&d.ab!=='わざわいのたま')dk*=.75;
+  if(dab==='あついしぼう'&&(mv.t==='fi'||mv.t==='ic'))ak*=.5;
+  if((dab==='たいねつ'||dab==='すいほう')&&mv.t==='fi')ak*=.5;
+  if(di===2&&dab==='ファーコート')dk*=2;
+  if(di===2&&dab==='くさのけがわ'&&ter==='gr')dk*=1.5;
+  if(di===2&&dab==='ふしぎなうろこ'&&d.st)dk*=1.5;
+  if(di===4&&d.item==='vest')dk*=1.5;
+  if(d.item==='evio')dk*=1.5;
+  const dt=defTypes(d);
+  if(w==='sand'&&di===4&&dt.includes('ro'))dk*=1.5;
+  if(w==='snow'&&di===2&&dt.includes('ic'))dk*=1.5;
+  A=Math.max(1,Math.floor(A*ak));D=Math.max(1,Math.floor(D*dk));
+  // --- 本体 ---
+  const base=Math.floor(Math.floor(Math.floor(2*L/5+2)*pow*A/D)/50)+2;
+  let stab=1;const adapt=a.ab==='てきおうりょく';
+  if(tera==='sl'){stab=ot.includes(mv.t)?2:1.2}
+  else if(tera&&tera===mv.t)stab=ot.includes(mv.t)?(adapt?2.25:2):(adapt?2:1.5);
+  else if(ot.includes(mv.t))stab=adapt?2:1.5;
+  if(mv.kind==='z'&&!ot.includes(mv.t)&&!(tera===mv.t))stab=1;
+  let wm=1;const wA=(a.ab==='メガソーラー'&&!w)?'sun':w;
+  if(isSun(wA))wm=mv.t==='fi'?1.5:mv.t==='wa'?.5:1;
+  if(isRain(wA))wm=mv.t==='wa'?1.5:mv.t==='fi'?.5:1;
+  const spread=F.dbl&&mv.f.includes('s')?.75:1;
+  const defSide=aSide==='me'?'op':'me';
+  const scrT=F.scr[defSide];
+  const scr=scrT&&!F.crit&&(scrT==='aur'||(scrT==='ref'&&phys)||(scrT==='lsc'&&!phys));
+  const maxHP=stat(d,0,L),hp=curHP(d,L),full=(d.hp??100)>=100;
+  let fin=1;
+  if(scr)fin*=F.dbl?2732/4096:.5;
+  if(F.fg[defSide])fin*=.75;
+  if(full&&(dab==='マルチスケイル'||dab==='ファントムガード'))fin*=.5;
+  if(full&&dab==='テラスシェル'&&e>=1){e=.5;why.push('テラスシェル')}
+  if(e>1&&['ハードロック','フィルター','プリズムアーマー'].includes(dab==='プリズムアーマー'?'プリズムアーマー':dab))fin*=.75;
+  if(dab==='こおりのりんぷん'&&!phys)fin*=.5;
+  if(dab==='もふもふ'&&mv.f.includes('c'))fin*=.5;
+  if(dab==='もふもふ'&&mv.t==='fi')fin*=2;
+  if(dab==='パンクロック'&&mv.f.includes('u'))fin*=.5;
+  if(a.ab==='ブレインフォース'&&e>1)fin*=1.25;
+  if(a.ab==='いろめがね'&&e<1&&e>0)fin*=2;
+  if(a.item==='orb')fin*=1.3;
+  if(a.item==='belt'&&e>1)fin*=1.2;
+  if(isDyn(d)&&['きょじゅうざん','きょじゅうだん','ダイマックスほう'].includes(mv.base))fin*=2;
+  const crit=F.crit?(a.ab==='スナイパー'?2.25:1.5):1;
+  const rolls=[];
+  for(let r=85;r<=100;r++){
+    let x=base;
+    x=Math.floor(x*spread);
+    x=Math.floor(x*wm);
+    x=Math.floor(x*crit);
+    x=Math.floor(x*r/100);
+    x=Math.floor(x*stab);
+    x=Math.floor(x*e);
+    if(a.st==='brn'&&phys&&a.ab!=='こんじょう'&&mv.base!=='からげんき')x=Math.floor(x*.5);
+    x=Math.floor(x*fin);
+    rolls.push(e>0?Math.max(1,x):0);
+  }
+  if(a.pw==='z'&&d.prot)why.push('まもる貫通(1/4)');
+  return{mv,rolls,hp,maxHP,e,min:rolls[0],max:rolls[15],why};
+}
+function koText(rolls,hp){
+  if(rolls[15]<=0)return['ダメージなし','k3'];
+  let dist=new Map([[0,1]]);
+  for(let n=1;n<=4;n++){
+    const nd=new Map();for(const[s,c]of dist)for(const r of rolls){const k=s+r;nd.set(k,(nd.get(k)||0)+c)}
+    dist=nd;let tot=0,ok=0;for(const[s,c]of dist){tot+=c;if(s>=hp)ok+=c}
+    if(ok>0){const p=ok/tot,k=n===1?'k1':n===2?'k2':'k3';return p===1?[`確定${n}発`,k]:[`乱数${n}発 (${p<0.001?'0.1%未満':(p*100).toFixed(1)+'%'})`,k]}
+  }
+  return[`確定${Math.ceil(hp/rolls[0])}発`,'k3'];
+}
+
+/* ================= 状態 ================= */
+const KEY='dmgcalc-v1';
+function autoMoves(d){
+  const phys=d.b[1]>=d.b[3],cat=phys?'P':'S';
+  const ok=(n,m)=>m.p>=60&&m.p<=130&&m.pr===0&&!m.f.includes('r')&&!['ギガインパクト','はかいこうせん','ふんか','しおふき','ドラゴンエナジー','オーバーヒート','リーフストーム','りゅうせいぐん','サイコブースト','ばかぢから','インファイト','すてみタックル'].includes(n);
+  const pool=Object.entries(MV).filter(([n,m])=>m.c===cat&&ok(n,m));
+  const out=[];
+  for(const t of d.t){const c=pool.filter(([,m])=>m.t===t).sort((x,y)=>y[1].p-x[1].p);if(c[0])out.push(c[0][0])}
+  const cover=['じしん','ストーンエッジ','れいとうビーム','10まんボルト','かえんほうしゃ','シャドーボール','きあいだま','アイアンヘッド','じゃれつく','ムーンフォース','かみくだく','あくのはどう','インファイト','ドレインパンチ','ヘドロばくだん','エナジーボール','とんぼがえり'];
+  for(const n of cover){if(out.length>=4)break;const m=MV[n];if(m&&m.c===cat&&!d.t.includes(m.t)&&!out.includes(n))out.push(n)}
+  while(out.length<4)out.push('');
+  return out.slice(0,4);
+}
+function blank(){return{n:'カスタム',t:['no',''],b:[80,80,80,80,80,80],iv:[31,31,31,31,31,31],nat:'none',sp:[0,0,0,0,0,0],item:'',tera:'',teraT:'',mv:['','','',''],rk:[0,0,0,0,0],st:'',ab:'',on:false,form:'',pw:'',dlv:10,hp:100}}
+function mk(name,side){
+  const d=DEX[name],m=blank();
+  Object.assign(m,{n:name,t:[...d.t,''].slice(0,2),b:[...d.b],ab:d.ab[0]||'',mv:d.mv?[...d.mv]:autoMoves(d)});
+  if(side==='op')m.sp=[...ASSUME[S.assume]];
+  m.teraT=m.t[0];
+  return m;
+}
+function norm(m){
+  if(!m)return null;const b=blank();
+  if(m.ev&&!m.sp){m.sp=m.ev.map(ev2sp);delete m.ev}
+  for(const k of Object.keys(b))if(m[k]===undefined)m[k]=b[k];
+  if(m.burn){m.st='brn';delete m.burn}
+  if(m.ev){m.sp=m.ev.map(ev2sp);delete m.ev}
+  if(!m.teraT)m.teraT=m.tera||m.t[0];
+  while(m.rk.length<5)m.rk.push(0);
+  if(!m.ab&&DEX[m.n])m.ab=DEX[m.n].ab[0]||'';
+  return m;
+}
+const S={L:50,sel:{me:0,op:0},addTo:'op',assume:'none',edit:null,
+  F:{weather:'',terrain:'',crit:false,dbl:false,help:false,tr:false,scr:{me:'',op:''},tw:{me:false,op:false},fg:{me:false,op:false}},
+  me:[null,null,null,null,null,null],op:[null,null,null,null,null,null]};
+function preset(name,o){const m=mk(name,'me');if(o.ev){o.sp=o.ev.map(ev2sp);delete o.ev}Object.assign(m,o);if(o.tera)m.teraT=o.tera;return m}
+function seed(){
+  S.assume='none';
+  S.me=[
+    preset('ガブリアス',{nat:'youki',ev:[4,252,0,0,0,252],item:'band',ab:'さめはだ',mv:['じしん','げきりん','ストーンエッジ','アイアンヘッド']}),
+    preset('ハバタクカミ',{nat:'hikaeme',ev:[4,0,0,252,0,252],item:'specs',ab:'こだいかっせい',mv:['ムーンフォース','シャドーボール','10まんボルト','テラバースト'],tera:'fa'}),
+    preset('ドラパルト',{nat:'youki',ev:[4,252,0,0,0,252],mv:['ドラゴンアロー','ゴーストダイブ','ほのおのパンチ','とんぼがえり']}),
+    preset('ミミッキュ',{nat:'ijippari',ev:[212,252,0,0,44,0],mv:['じゃれつく','シャドークロー','かげうち','ウッドハンマー']}),
+    preset('サーフゴー',{nat:'hikaeme',ev:[252,0,4,252,0,0],mv:['ゴールドラッシュ','シャドーボール','ラスターカノン','きあいだま']}),
+    preset('ウーラオス(いちげき)',{nat:'ijippari',ev:[4,252,0,0,0,252],mv:['あんこくきょうだ','インファイト','とんぼがえり','ふいうち']})
+  ];
+  S.op=[mk('カイリュー','op'),mk('ミライドン','op'),mk('ランドロス(れいじゅう)','op'),mk('ガオガエン','op'),null,null];
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
+function load(){
+  try{
+    const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return false;
+    const okM=m=>m===null||(m&&Array.isArray(m.t)&&Array.isArray(m.b)&&m.b.length===6&&(Array.isArray(m.ev)||Array.isArray(m.sp))&&Array.isArray(m.mv)&&Array.isArray(m.rk));
+    if(!Array.isArray(j.me)||!Array.isArray(j.op)||j.me.length!==6||j.op.length!==6||!j.me.every(okM)||!j.op.every(okM))return false;
+    S.L=+j.L||50;S.sel=j.sel||{me:0,op:0};S.addTo=j.addTo||'op';S.assume=j.assume||'none';
+    S.me=j.me.map(norm);S.op=j.op.map(norm);
+    if(j.F)S.F=Object.assign(S.F,j.F);
+    else{S.F.weather=j.weather||'';S.F.crit=!!j.crit;if(j.scr)S.F.scr=j.scr}
+    return true;
+  }catch(e){return false}
+}
+
+/* ================= あいまい検索 ================= */
+const SMALL={'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
+function kn(x){
+  let s=String(x).normalize('NFKC').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+  s=s.normalize('NFD').replace(/[\u3099\u309A]/g,'').normalize('NFC');
+  return s.replace(/[ァィゥェォッャュョヮヵヶ]/g,c=>SMALL[c]).replace(/[ー\-・\s()（）]/g,'').toLowerCase();
+}
+const KNI=new Map();const kx=n=>{let v=KNI.get(n);if(v===undefined){v=kn(n);KNI.set(n,v)}return v};
+function fuzzy(list,q,limit){
+  const qn=kn(q);if(!qn)return[];
+  const hit=list.filter(n=>kx(n).includes(qn));
+  hit.sort((a,b)=>(kx(a)===qn?0:kx(a).startsWith(qn)?1:2)-(kx(b)===qn?0:kx(b).startsWith(qn)?1:2)||a.length-b.length);
+  return limit?hit.slice(0,limit):hit;
+}
+function resolve(obj,q){q=String(q).trim();if(!q)return'';if(obj[q])return q;const h=fuzzy(Object.keys(obj),q,1);return h[0]||null}
+
+/* ================= 描画 ================= */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const chip=t=>TYPES[t]?`<span class="chip" style="background:${TYPES[t][1]}">${TYPES[t][0]}</span>`:'';
+const dots=t=>`<i>${t.map(x=>`<s style="background:${TYPES[x][1]}"></s>`).join('')}</i>`;
+const act=side=>S[side][S.sel[side]];
+const dn=m=>{const v=view(m);return v._f?v._f.n:m.n};
+function tags(m){
+  const v=view(m),o=[];
+  if(v._f)o.push(v._f.n);
+  if(m.pw==='dyn')o.push('ダイマックス');if(m.pw==='gmax')o.push('キョダイマックス');if(m.pw==='z')o.push('Zわざ');
+  if(m.tera)o.push('テラス'+TYPES[m.tera][0]);
+  return o.map(x=>`<span class="tag">${esc(x)}</span>`).join('');
+}
+function chipsOf(m){const v=view(m);return `<span class="chips">${v.t.map(chip).join('')}${tags(m)}</span>`}
+function renderSlots(side){
+  $('slots-'+side).innerHTML=S[side].map((m,i)=>{
+    if(!m)return `<div class="slot empty">空き</div>`;
+    const sp=speedOf(m,side,effF());
+    return `<button class="slot" data-act="pick" data-side="${side}" data-i="${i}" aria-pressed="${S.sel[side]===i}">
+      <span class="nm">${esc(view(m)._f?view(m)._f.n:m.n)}</span>${chipsOf(m)}<span class="sp">素早 <b>${sp.v}</b></span><span class="lead">先発</span>
+      <span class="x" role="button" aria-label="削除" data-act="del" data-side="${side}" data-i="${i}">×</span></button>`;
+  }).join('');
+}
+function renderPlist(){
+  const q=$('q').value.trim();
+  const names=q?fuzzy(Object.keys(DEX),q,150):POP;
+  let h=names.map(n=>`<button class="pk" data-act="add" data-n="${esc(n)}">${dots(DEX[n].t)}${esc(n)} <small>${DEX[n].b[5]}</small></button>`).join('');
+  if(q){const fm=fuzzy(Object.keys(FORMBASE),q,40);
+    h+=fm.map(f=>{const fo=FORMBASE[f];return `<button class="pk" data-act="add" data-n="${esc(fo.base)}" data-form="${esc(f)}">${dots(fo.t)}${esc(f)} <small>${fo.b[5]}</small></button>`}).join('')}
+  h+=`<button class="pk" data-act="custom">＋カスタム</button>`;
+  if(q&&!names.length&&!fuzzy(Object.keys(FORMBASE),q,1).length)h=`<div class="hint">「${esc(q)}」は見つかりません。カスタムで追加できます。</div>`+h;
+  $('plist').innerHTML=h;
+}
+const QITEMS=[['','なし'],['scarf','スカーフ'],['band','ハチマキ'],['specs','メガネ'],['orb','いのちのたま'],['belt','たつじんのおび'],['vest','チョッキ'],['evio','きせき']];
+function renderQuick(){
+  const col=side=>{
+    const m=act(side);const who=side==='me'?'自分':'相手';
+    if(!m)return `<div class="qcol ${side}"><div class="qh"><b>${who}</b></div><div class="hint">先発を選ぶとここで切り替えられます。</div></div>`;
+    const v=view(m),fs=FORMS[m.n]||[],sp=speedOf(m,side,effF()).v;
+    const b=(act,val,lab,on,extra='')=>`<button class="qb" data-act="${act}" data-side="${side}" data-v="${esc(val)}" aria-pressed="${!!on}"${extra}>${lab}</button>`;
+    const rk=['攻撃','防御','特攻','特防','素早'].map((l,i)=>`<span class="rk${m.rk[i]?' on':''}"><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="-1" aria-label="${l}を下げる">−</button><span>${l} <b>${m.rk[i]>0?'+':''}${m.rk[i]}</b></span><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="1" aria-label="${l}を上げる">＋</button></span>`).join('');
+    return `<div class="qcol ${side}">
+      <div class="qh"><b>${esc(v._f?v._f.n:m.n)}</b>${chipsOf(m)}<span class="sp">素早さ <b>${sp}</b></span></div>
+      ${fs.length?`<div class="qrow"><span class="ql">フォルム</span>${b('q-form','','通常',!m.form)}${fs.map(f=>b('q-form',f.n,esc(f.n),m.form===f.n)).join('')}</div>`:''}
+      <div class="qrow"><span class="ql">ギミック</span>${b('q-tera','',`テラスタル <small>${TYPES[m.teraT||m.t[0]]?TYPES[m.teraT||m.t[0]][0]:''}</small>`,!!m.tera)}
+        <select data-q="teraT" data-side="${side}" aria-label="テラスタイプ">${[...TK,'sl'].map(t=>`<option value="${t}"${(m.teraT||m.t[0])===t?' selected':''}>${TYPES[t][0]}</option>`).join('')}</select>
+        ${b('q-pw','dyn','ダイマックス',m.pw==='dyn')}${GMAX[m.n]?b('q-pw','gmax','キョダイ',m.pw==='gmax'):''}${b('q-pw','z','Zわざ',m.pw==='z')}</div>
+      <div class="qrow"><span class="ql">持ち物</span>${QITEMS.map(([k,l])=>b('q-item',k,l,m.item===k)).join('')}</div>
+      <div class="qrow"><span class="ql">ランク</span>${rk}<button class="qb" data-act="q-rk0" data-side="${side}">リセット</button></div>
+      <div class="qrow"><span class="ql">状態</span>${b('q-st','brn','やけど',m.st==='brn')}${b('q-st','par','まひ',m.st==='par')}${m.ab?b('q-on','',`${esc(m.ab)} 発動`,m.on):''}
+        <span class="ql" style="width:auto;margin-left:6px">HP</span>${[100,75,50,25].map(h=>b('q-hp',h,h+'%',m.hp===h)).join('')}</div>
+    </div>`;
+  };
+  $('quick').innerHTML=`<h3 style="margin:0 0 8px;font-size:15px">対面 <span class="note">タップで切り替えると、素早さとダメージがすぐ再計算されます</span></h3><div class="qgrid">${col('me')}${col('op')}</div>`;
+}
+function ck(side,key,label,on){return `<label class="ck${on?' on':''}"><input type="checkbox" data-ck="${esc(key)}" data-side="${side}"${on?' checked':''}>${label}</label>`}
+function rkStep(side,i,l){const m=act(side);return `<span class="rk${m.rk[i]?' on':''}"><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="-1" aria-label="${l}を下げる">−</button><span>${l} <b>${m.rk[i]>0?'+':''}${m.rk[i]}</b></span><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="1" aria-label="${l}を上げる">＋</button></span>`}
+function formChecks(side){const m=act(side);return (FORMS[m.n]||[]).map(f=>ck(side,'form:'+f.n,esc(f.n),m.form===f.n)).join('')}
+const SPD_AB=['すいすい','ようりょくそ','すなかき','ゆきかき','サーフテール','かるわざ','はやあし','クォークチャージ','こだいかっせい','スロースタート'];
+function firstSide(){const a=act('me'),b=act('op');if(!a||!b)return'me';const F=effF();const x=speedOf(a,'me',F).v,y=speedOf(b,'op',F).v;if(x===y)return'me';return(F.tr?x<y:x>y)?'me':'op'}
+function speedChecks(){
+  const row=side=>{const m=act(side);if(!m)return'';
+    return `<div class="ckrow ${side}"><span class="who">${esc(dn(m))}</span>${formChecks(side)}${ck(side,'item:scarf','こだわりスカーフ',m.item==='scarf')}${ck(side,'st:par','まひ',m.st==='par')}${ck(side,'tw','おいかぜ',S.F.tw[side])}${SPD_AB.includes(m.ab)?ck(side,'on',esc(m.ab)+' 発動',m.on):''}${rkStep(side,4,'素早')}</div>`};
+  return `<div class="ckbox">${row('me')}${row('op')}<div class="ckrow all">${ck('me','tr','トリックルーム',S.F.tr)}<button class="clr" data-act="clr" data-scope="spd">クリア</button></div></div>`;
+}
+function dmgChecks(aSide,dSide){
+  const a=act(aSide),d=act(dSide);
+  const tera=(side,m)=>ck(side,'tera',`テラスタル <small>${TYPES[m.teraT||m.t[0]]?TYPES[m.teraT||m.t[0]][0]:''}</small>`,!!m.tera);
+  const atk=`<div class="ckrow ${aSide}"><span class="who">攻 ${esc(dn(a))}</span>${formChecks(aSide)}${tera(aSide,a)}${ck(aSide,'item:band','ハチマキ',a.item==='band')}${ck(aSide,'item:specs','メガネ',a.item==='specs')}${ck(aSide,'item:orb','いのちのたま',a.item==='orb')}${ck(aSide,'item:belt','たつじんのおび',a.item==='belt')}${ck(aSide,'st:brn','やけど',a.st==='brn')}${a.ab?ck(aSide,'on',esc(a.ab)+' 発動',a.on):''}${rkStep(aSide,0,'攻撃')}${rkStep(aSide,2,'特攻')}</div>`;
+  const def=`<div class="ckrow ${dSide}"><span class="who">防 ${esc(dn(d))}</span>${formChecks(dSide)}${tera(dSide,d)}${ck(dSide,'item:vest','チョッキ',d.item==='vest')}${ck(dSide,'item:evio','しんかのきせき',d.item==='evio')}${ck(dSide,'scr:ref','リフレクター',S.F.scr[dSide]==='ref')}${ck(dSide,'scr:lsc','ひかりのかべ',S.F.scr[dSide]==='lsc')}${rkStep(dSide,1,'防御')}${rkStep(dSide,3,'特防')}
+    <span class="ql" style="width:auto;margin-left:4px">HP</span>${[100,75,50,25].map(h=>`<button class="qb" data-act="q-hp" data-side="${dSide}" data-v="${h}" aria-pressed="${d.hp===h}">${h}%</button>`).join('')}</div>`;
+  return `<div class="ckbox">${atk}${def}<div class="ckrow all"><button class="clr" data-act="clr" data-scope="dmg-${aSide}">クリア</button></div></div>`;
+}
+function renderSpeed(){
+  const el=$('spd'),F=effF(),a=act('me'),b=act('op');
+  const rows=[];
+  ['me','op'].forEach(side=>S[side].forEach((m,i)=>{if(m)rows.push({side,i,m,s:speedOf(m,side,F),on:S.sel[side]===i})}));
+  rows.sort((x,y)=>F.tr?x.s.v-y.s.v:y.s.v-x.s.v);
+  const mx=Math.max(1,...rows.map(r=>r.s.v));
+  let head='<h3>素早さ</h3>';
+  if(a&&b){
+    const x=speedOf(a,'me',F).v,y=speedOf(b,'op',F).v;
+    const first=x===y?'tie':(F.tr?(x<y?'me':'op'):(x>y?'me':'op'));
+    const lab=first==='tie'?'同速（50%）':first==='me'?'自分が先攻':'相手が先攻';
+    head+=`<div class="verdict"><span style="color:var(--me)">${esc(dn(a))}</span><span class="big" style="color:var(--me)">${x}</span><span class="vs">vs</span><span class="big" style="color:var(--op)">${y}</span><span style="color:var(--op)">${esc(dn(b))}</span><span class="res-tag ${first}">${lab}${F.tr?'（トリックルーム）':''}</span></div>`;
+  }
+  const alt=r=>{const fs=(FORMS[r.m.n]||[]).filter(f=>f.k==='メガ'||f.k==='ゲンシ');if(!fs.length)return'';
+    if(r.m.form)return `<span class="alt">通常時 ${speedOf(Object.assign({},r.m,{form:''}),r.side,F).v}</span>`;
+    return `<span class="alt">${fs.map(f=>esc(f.n.replace(/^メガ/,'メガ').replace(r.m.n,''))+' '+speedOf(Object.assign({},r.m,{form:f.n}),r.side,F).v).join(' / ')}</span>`};
+  if(a&&b)head+=speedChecks();
+  el.innerHTML=head+rows.map(r=>`<div class="srow ${r.side}${r.on?' act':''}"><span class="n"><s></s>${esc(view(r.m)._f?view(r.m)._f.n:r.m.n)}</span><span class="tr"><i style="width:${r.s.v/mx*100}%"></i></span><span class="v"><b>${r.s.v}</b>${r.s.notes.length?` <small>${esc(r.s.notes.join('・'))}</small>`:''}${alt(r)}</span></div>`).join('')+
+    `<div class="note" style="margin-top:6px">${F.tr?'トリックルーム中は遅い順に並びます。':'速い順。'}濃いバーが先発。スカーフ・おいかぜ・まひ・ランク・すいすい等の特性を反映。</div>`;
+}
+function statLine(m){const v=view(m),n=NAT[m.nat]||NAT.none;
+  return `<div class="stats">${SN.map((s,i)=>`<div><small>${s}</small><b class="${n[1]===i?'up':n[2]===i?'dn':''}">${stat(v,i,S.L)}</b></div>`).join('')}</div>`}
+function renderSummary(side){
+  const m=act(side),el=$('sum-'+side),who=side==='me'?'自分':'相手';
+  if(!m){el.innerHTML=`<h3><span>${who}の先発</span></h3><div class="hint">手持ちを選ぶか、サイドバーから追加してください。</div>`;return}
+  const v=view(m),ex=[];
+  if(m.ab)ex.push('特性 '+m.ab+(m.on?'（発動）':''));if(m.item)ex.push(ITEMS[m.item]);
+  if(m.st)ex.push(m.st==='brn'?'やけど':'まひ');if(m.hp<100)ex.push('HP '+m.hp+'%');
+  const rk=['攻','防','特攻','特防','素早'].map((l,i)=>m.rk[i]?`${l}${m.rk[i]>0?'+':''}${m.rk[i]}`:'').filter(Boolean);
+  el.innerHTML=`<h3><span>${who}の先発</span><span>${esc(v._f?v._f.n:m.n)}</span>${chipsOf(m)}</h3>${statLine(m)}
+    <div class="note">${[...ex,...rk].map(esc).join(' / ')||'持ち物・補正なし'}</div>
+    <div style="margin-top:8px"><button class="btn" data-act="edit" data-side="${side}">${S.edit===side?'編集を閉じる':'編集'}</button></div>`;
+}
+function renderRes(side){
+  const dSide=side==='me'?'op':'me',a=act(side),d=act(dSide),el=$('res-'+side);
+  const fs=firstSide(),isFirst=fs===side;
+  el.style.order=isFirst?0:1;
+  const title=`<h3>${a&&d?`<span class="order${isFirst?'':' second'}">${isFirst?'先攻':'後攻'}</span>`:''}<span class="who">${side==='me'?'自分 → 相手':'相手 → 自分'}</span>${a&&d?`<span class="note">${esc(dn(a))} → ${esc(dn(d))}</span>`:''}</h3>`;
+  if(!a||!d){el.innerHTML=title+`<div class="hint">両方の先発を選ぶと結果が表示されます。</div>`;return}
+  const F=effF();
+  const rows=a.mv.map(n=>n&&MV[n]?{n,r:calc(a,d,n,F,side)}:null).filter(x=>x&&x.r);
+  const best=rows.length?Math.max(...rows.map(x=>x.r.rolls[7])):0;
+  const r0=rows[0]&&rows[0].r;
+  el.innerHTML=title+dmgChecks(side,dSide)+`<div class="note" style="margin-bottom:4px">${esc(dn(d))} HP ${r0?(r0.hp<r0.maxHP?r0.hp+' / '+r0.maxHP:r0.maxHP):stat(view(d),0,S.L)}</div>`+
+    (rows.map(({n,r})=>{
+      const mv=r.mv,pmin=r.min/r.hp*100,pmax=r.max/r.hp*100,[ko,kc]=koText(r.rolls,r.hp);
+      const ef=r.e===0?'<span class="eff nv">無効</span>':r.e>1?`<span class="eff se">抜群 ×${r.e}</span>`:r.e<1?`<span class="eff rs">いまひとつ ×${r.e}</span>`:'';
+      const nm=mv.kind?`${esc(mv.name)} <span class="cat">(${esc(n)})</span>`:esc(n);
+      return `<div class="mv"><div class="mvh"><span class="mvn">${nm}</span>${chip(mv.t)}<span class="cat">${mv.c==='P'?'物理':'特殊'} ${Math.round(mv.p)}${mv.pr?` 優先${mv.pr>0?'+':''}${mv.pr}`:''}</span>${ef}${r.rolls[7]===best&&best>0&&rows.length>1?'<span class="best">最大</span>':''}</div>
+        <div class="barx"><i style="width:${Math.min(100,pmin)}%"></i><b style="width:${Math.max(0,Math.min(100,pmax)-Math.min(100,pmin))}%"></b></div>
+        <div class="mvn2"><span class="pct">${pmin.toFixed(1)}〜${pmax.toFixed(1)}%</span><span>${r.min}〜${r.max}</span><span class="ko ${kc}">${ko}</span>${r.why.length?`<span class="why">${esc(r.why.join('・'))}</span>`:''}</div></div>`;
+    }).join('')||`<div class="hint">技が設定されていません。編集から技を選んでください。</div>`);
+}
+function renderEditor(side){
+  const el=$('edit-'+side),m=act(side);
+  if(S.edit!==side||!m){el.innerHTML='';return}
+  const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
+  const d=DEX[m.n],fs=FORMS[m.n]||[],v=view(m);
+  const own=[...new Set([...(d?d.ab:[]),...(v._f?[v._f.ab]:[])].filter(Boolean))];
+  const others=AB_FX.filter(x=>!own.includes(x));
+  const total=m.sp.reduce((a,b)=>a+b,0);
+  const canG=!!GMAX[m.n];
+  el.innerHTML=`<div class="ed" data-side="${side}">
+    <div class="row"><label>ポケモン <input type="text" list="dl" data-f="name" value="${esc(m.n)}" style="width:12em"></label>
+      ${fs.length?`<label>フォルム <select data-f="form">${opt('','通常',!m.form)}${fs.map(f=>opt(f.n,f.n+'（'+f.k+'）',m.form===f.n)).join('')}</select></label>`:''}</div>
+    <div class="row"><label>特性 <select data-f="ab">${opt('','（なし）',!m.ab)}<optgroup label="このポケモン">${own.map(x=>opt(x,x,m.ab===x)).join('')}</optgroup><optgroup label="その他（計算に影響）">${others.map(x=>opt(x,x,m.ab===x)).join('')}</optgroup></select></label>
+      <label title="もうか等のHP条件・こんじょう等の状態条件・こだいかっせい等の手動発動"><input type="checkbox" data-f="on"${m.on?' checked':''}> 特性発動中</label></div>
+    <details><summary>タイプ・種族値・個体値を直接編集（カスタム）</summary>
+      <div class="row" style="margin:8px 0"><label>タイプ1 <select data-f="t0">${TK.map(t=>opt(t,TYPES[t][0],m.t[0]===t)).join('')}</select></label>
+      <label>タイプ2 <select data-f="t1">${opt('','なし',!m.t[1])}${TK.map(t=>opt(t,TYPES[t][0],m.t[1]===t)).join('')}</select></label></div>
+      <div class="gl">種族値</div><div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="1" max="255" data-f="b" data-i="${i}" value="${m.b[i]}"></label>`).join('')}</div>
+      <div class="gl" style="margin-top:6px">個体値</div><div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="0" max="31" data-f="iv" data-i="${i}" value="${m.iv[i]}"></label>`).join('')}</div>
+    </details>
+    <div class="row"><label>性格 <select data-f="nat">${Object.entries(NAT).map(([k,x])=>opt(k,x[0],m.nat===k)).join('')}</select></label>
+      <label>持ち物 <select data-f="item">${Object.entries(ITEMS).map(([k,x])=>opt(k,x,m.item===k)).join('')}</select></label></div>
+    <div class="row"><label>テラスタイプ <select data-f="teraT">${[...TK,'sl'].map(t=>opt(t,TYPES[t][0],(m.teraT||m.t[0])===t)).join('')}</select></label>
+      <label><input type="checkbox" data-f="teraOn"${m.tera?' checked':''}> テラスタル中</label>
+      <label>技の強化 <select data-f="pw">${opt('','なし',!m.pw)}${opt('dyn','ダイマックス',m.pw==='dyn')}${canG?opt('gmax','キョダイマックス',m.pw==='gmax'):''}${opt('z','Zわざ',m.pw==='z')}</select></label>
+      ${isDyn(m)?`<label>ダイマックスLv <select data-f="dlv">${[...Array(11)].map((_,i)=>opt(i,i,(m.dlv??10)===i)).join('')}</select></label>`:''}</div>
+    <div class="row"><label>状態 <select data-f="st">${opt('','なし',!m.st)}${opt('brn','やけど',m.st==='brn')}${opt('par','まひ',m.st==='par')}</select></label>
+      <label>現在HP <input type="number" min="1" max="100" data-f="hp" value="${m.hp}" style="width:4.5em">%</label></div>
+    <div><div class="note" style="margin-bottom:4px">能力ポイント（合計 <span id="evt-${side}">${total}</span>/66・1能力32まで）</div>
+      <div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="0" max="32" data-f="sp" data-i="${i}" value="${m.sp[i]}"></label>`).join('')}</div></div>
+    <div><div class="note" style="margin-bottom:4px">技（全${Object.keys(MV).length}種から検索）</div>
+      <div class="mvsel">${[0,1,2,3].map(i=>`<input type="text" list="dlm" data-f="mv" data-i="${i}" value="${esc(m.mv[i]||'')}" placeholder="技${i+1}" aria-label="技${i+1}">`).join('')}</div></div>
+    <div class="row">${['攻撃','防御','特攻','特防','素早'].map((l,i)=>`<label>${l} <select data-f="rk" data-i="${i}">${RANKS.map(r=>opt(r,(r>0?'+':'')+r,m.rk[i]===r)).join('')}</select></label>`).join('')}</div>
+  </div>`;
+}
+function renderTop(){
+  const F=S.F;$('g-L').value=S.L;
+  $('f-weather').value=F.weather;$('f-terrain').value=F.terrain;
+  ['crit','dbl','help','tr'].forEach(k=>$('f-'+k).checked=!!F[k]);
+  ['me','op'].forEach(s=>{$('f-scr-'+s).value=F.scr[s];$('f-tw-'+s).checked=!!F.tw[s];$('f-fg-'+s).checked=!!F.fg[s]});
+  $('g-assume').value=S.assume;
+  const au=effF().auto;$('f-auto').textContent=au.length?'特性で自動設定: '+au.join('、'):'';$('f-auto').hidden=!au.length;
+  document.querySelectorAll('[data-act=addto]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.addTo)));
+}
+function update(){renderTop();['me','op'].forEach(s=>{renderSlots(s);renderSummary(s);renderRes(s)});renderSpeed();save()}
+function full(){update();renderEditor('me');renderEditor('op')}
+
+/* ================= 操作 ================= */
+function addMon(name,form){
+  const side=S.addTo;if(!DEX[name])return;
+  let i=S[side].findIndex(x=>!x);if(i<0)i=S.sel[side];
+  const m=mk(name,side);
+  if(form&&FORMBASE[form]){m.form=form;m.ab=FORMBASE[form].ab;if(FORMBASE[form].k==='メガ')m.item=''}
+  S[side][i]=m;S.sel[side]=i;full();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act,side=t.dataset.side,i=+t.dataset.i;
+  if(a==='pick'){S.sel[side]=i;full()}
+  else if(a==='del'){e.stopPropagation();S[side][i]=null;if(S.sel[side]===i){const j=S[side].findIndex(x=>x);S.sel[side]=j<0?0:j}if(S.edit===side&&!act(side))S.edit=null;full()}
+  else if(a==='add')addMon(t.dataset.n,t.dataset.form);
+  else if(a==='custom'){const s2=S.addTo;let k=S[s2].findIndex(x=>!x);if(k<0)k=S.sel[s2];S[s2][k]=blank();S.sel[s2]=k;S.edit=s2;full()}
+  else if(a==='clear-op'){S.op=[null,null,null,null,null,null];S.sel.op=0;if(S.edit==='op')S.edit=null;full()}
+  else if(a==='addto'){S.addTo=t.dataset.v;renderTop();save()}
+  else if(a==='edit'){S.edit=S.edit===side?null:side;full()}
+  else if(a==='clr'){
+    const sc=t.dataset.scope,base=m=>{m.form='';m.ab=DEX[m.n]?DEX[m.n].ab[0]||'':m.ab};
+    if(sc==='spd'){
+      for(const sd of ['me','op']){const m=act(sd);if(!m)continue;if(m.form)base(m);if(m.item==='scarf')m.item='';if(m.st==='par')m.st='';m.rk[4]=0;if(SPD_AB.includes(m.ab))m.on=false;S.F.tw[sd]=false}
+      S.F.tr=false;
+    }else{
+      const as=sc.slice(4),ds=as==='me'?'op':'me',x=act(as),y=act(ds);
+      if(x){if(x.form)base(x);x.tera='';if(['band','specs','orb','belt'].includes(x.item))x.item='';if(x.st==='brn')x.st='';x.on=false;x.rk[0]=0;x.rk[2]=0}
+      if(y){if(y.form)base(y);y.tera='';if(['vest','evio'].includes(y.item))y.item='';y.rk[1]=0;y.rk[3]=0;y.hp=100}
+      S.F.scr[ds]='';
+    }
+    S.edit?full():update();
+  }
+  else if(a.startsWith('q-')){
+    const m=act(side);if(!m)return;const v=t.dataset.v;
+    if(a==='q-form'){m.form=v;const fo=(FORMS[m.n]||[]).find(x=>x.n===v);m.ab=fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');if(fo&&fo.k==='メガ')m.item=''}
+    else if(a==='q-tera')m.tera=m.tera?'':(m.teraT||m.t[0]);
+    else if(a==='q-pw')m.pw=m.pw===v?'':v;
+    else if(a==='q-item')m.item=v;
+    else if(a==='q-rk')m.rk[i]=Math.max(-6,Math.min(6,(m.rk[i]||0)+(+v)));
+    else if(a==='q-rk0')m.rk=[0,0,0,0,0];
+    else if(a==='q-st')m.st=m.st===v?'':v;
+    else if(a==='q-on')m.on=!m.on;
+    else if(a==='q-hp')m.hp=+v;
+    if(S.edit===side)full();else update();
+  }
+});
+function onField(e){
+  const t=e.target,id=t.id,F=S.F;
+  if(id==='g-L'){S.L=+t.value;update();return}
+  if(id==='g-assume'){S.assume=t.value;save();return}
+  if(id==='q'){if(e.type==='input')renderPlist();return}
+  if(id&&id.startsWith('f-')){
+    const k=id.slice(2);
+    if(k==='weather'||k==='terrain')F[k]=t.value;
+    else if(['crit','dbl','help','tr'].includes(k))F[k]=t.checked;
+    else{const[g,s]=k.split('-');if(g==='scr')F.scr[s]=t.value;else F[g][s]=t.checked}
+    update();return;
+  }
+  const f=t.dataset.f;if(!f)return;
+  const side=t.closest('.ed').dataset.side,m=act(side);if(!m)return;
+  const i=+t.dataset.i;
+  if(f==='name'){
+    if(e.type!=='change')return;
+    const n=resolve(DEX,t.value);
+    if(n&&DEX[n]){const nm=mk(n,side);['nat','sp','iv','item','st','hp'].forEach(k=>nm[k]=m[k]);S[side][S.sel[side]]=nm;full()}
+    else{m.n=n||m.n;update()}
+    return;
+  }
+  if(f==='mv'){
+    if(e.type!=='change')return;
+    const n=resolve(MV,t.value);
+    if(n!==null)m.mv[i]=n;t.value=m.mv[i]||'';
+    update();return;
+  }
+  if(f==='form'){m.form=t.value;const fo=(FORMS[m.n]||[]).find(x=>x.n===m.form);m.ab=fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');full();return}
+  if(f==='pw'){m.pw=t.value;full();return}
+  if(f==='t0')m.t[0]=t.value;
+  else if(f==='t1')m.t[1]=t.value;
+  else if(f==='b')m.b[i]=Math.max(1,Math.min(255,parseInt(t.value)||1));
+  else if(f==='iv')m.iv[i]=Math.max(0,Math.min(31,parseInt(t.value)||0));
+  else if(f==='sp'){
+    let x=Math.max(0,Math.min(32,parseInt(t.value)||0));
+    const others=m.sp.reduce((a,b,k)=>k===i?a:a+b,0);x=Math.min(x,Math.max(0,66-others));
+    m.sp[i]=x;if(e.type==='change')t.value=x;
+    const tt=$('evt-'+side);if(tt)tt.textContent=m.sp.reduce((a,b)=>a+b,0);
+  }
+  else if(f==='hp'){m.hp=Math.max(1,Math.min(100,parseInt(t.value)||100))}
+  else if(['nat','item','ab','st'].includes(f))m[f]=t.value;
+  else if(f==='teraT'){m.teraT=t.value;if(m.tera)m.tera=t.value}
+  else if(f==='teraOn')m.tera=t.checked?(m.teraT||m.t[0]):'';
+  else if(f==='dlv')m.dlv=+t.value;
+  else if(f==='rk')m.rk[i]=+t.value;
+  else if(f==='on')m.on=t.checked;
+  update();
+}
+document.addEventListener('change',e=>{
+  const c=e.target.dataset&&e.target.dataset.ck;
+  if(c){
+    const side=e.target.dataset.side,on=e.target.checked,m=act(side);
+    if(c==='tr')S.F.tr=on;
+    else if(c==='tw')S.F.tw[side]=on;
+    else if(c.startsWith('scr:'))S.F.scr[side]=on?c.slice(4):'';
+    else if(m){
+      if(c.startsWith('form:')){const fn=c.slice(5),fo=(FORMS[m.n]||[]).find(x=>x.n===fn);m.form=on?fn:'';m.ab=on&&fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');if(on&&fo&&fo.k==='メガ')m.item=''}
+      else if(c.startsWith('item:'))m.item=on?c.slice(5):'';
+      else if(c.startsWith('st:'))m.st=on?c.slice(3):'';
+      else if(c==='tera')m.tera=on?(m.teraT||m.t[0]):'';
+      else if(c==='on')m.on=on;
+    }
+    S.edit?full():update();return;
+  }
+  const q=e.target.dataset&&e.target.dataset.q;
+  if(q==='teraT'){const m=act(e.target.dataset.side);if(m){m.teraT=e.target.value;if(m.tera)m.tera=m.teraT;S.edit?full():update()}return}
+  onField(e);
+});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(e.target.id==='q'||['sp','b','iv','hp'].includes(f))onField(e)});
+
+/* ================= 起動 ================= */
+(function(){
+  const fill=(id,o)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')};
+  fill('f-scr-me',SCREENS);fill('f-scr-op',SCREENS);
+  $('dl').innerHTML=Object.keys(DEX).map(n=>`<option value="${esc(n)}">`).join('');
+  $('dlm').innerHTML=Object.keys(MV).sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('foot').textContent=`基準: ポケモンチャンピオンズ（Lv50・個体値31固定・能力ポイント合計66/1能力32まで・技の威力調整を反映）。チャンピオンズにないものは直近の世代の仕様。収録: ポケモン${Object.keys(DEX).length}種（フォルム含む）・技${Object.keys(MV).length}種・メガシンカ等${Object.values(FORMS).flat().length}・キョダイマックス${Object.keys(GMAX).length}・専用Zわざ${ZSIG.length}。種族値・タイプ・特性・技はPokémon Showdownの公開データとPokeAPIの日本語名で照合済み。技の習得可否は判定しません。初期の手持ちはサンプルです。`;
+  if(!load())seed();
+  renderPlist();full();
+})();
+</script>
