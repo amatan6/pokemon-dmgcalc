@@ -11,6 +11,13 @@
 - 1ファイル完結を保つ（外部スクリプトは許可されたCDNのみ、データはHTMLに埋め込み）
 - スマホ幅（400px前後）で横スクロールが出ないこと
 
+## スマホアプリ（PWA）
+
+- `build.py` が `docs/` にスマホ用の PWA を出力する（`src/pwa/head.html` ＋ ビルド結果 ＋ `manifest.webmanifest`・`sw.js`・アイコン）。GitHub Pages で `main` ブランチの `/docs` を公開する想定
+- `sw.js` のキャッシュ名はビルドごとにハッシュで変わる。ページはネット優先、それ以外はキャッシュ優先（初回表示後はオフラインでも動く）
+- アイコンは `python tools/make_icons.py` で `src/pwa/icon-*.png` を作り直す（外部ライブラリ不要）
+- `docs/` も `dist/` と同じく直接編集しない
+
 ## コードの要点（src/template.html）
 
 - データ: `DEX`（名前→タイプ/種族値/特性/初期技）、`MV`（技）、`FORMS`（ベース名→メガシンカ等の戦闘中フォルム）、`GMAX`、`ZT`/`ZSIG`

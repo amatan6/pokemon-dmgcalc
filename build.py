@@ -118,6 +118,23 @@ for k, v in {'DEX': dexs, 'MOVES': '\n'.join(moves.values()), 'FORMS': '\n'.join
     assert '`' not in v and '${' not in v
     tpl = tpl.replace('/*@' + k + '@*/', v)
 open(os.path.join(H, 'dist', 'dmgcalc.html'), 'w', encoding='utf-8').write(tpl)
+
+# ---------- PWA for phones (docs/ is served by GitHub Pages) ----------
+import hashlib, shutil
+P = os.path.join(H, 'src', 'pwa'); W = os.path.join(H, 'docs'); os.makedirs(W, exist_ok=True)
+page = open(os.path.join(P, 'head.html'), encoding='utf-8').read() + tpl + '\n</body>\n</html>\n'
+icons = ['icon-180.png', 'icon-192.png', 'icon-512.png']
+hsh = hashlib.sha256(page.encode('utf-8'))
+for f in ['manifest.webmanifest'] + icons:
+    hsh.update(open(os.path.join(P, f), 'rb').read())
+ver = hsh.hexdigest()[:10]
+open(os.path.join(W, 'index.html'), 'w', encoding='utf-8', newline='\n').write(page)
+sw = open(os.path.join(P, 'sw.js'), encoding='utf-8').read().replace('__VERSION__', ver)
+open(os.path.join(W, 'sw.js'), 'w', encoding='utf-8', newline='\n').write(sw)
+for f in ['manifest.webmanifest'] + icons:
+    shutil.copyfile(os.path.join(P, f), os.path.join(W, f))
+open(os.path.join(W, '.nojekyll'), 'w').close()
+print('pwa: docs/ written, cache version', ver)
 print('dex', len(dex), 'moves', len(moves), 'forms', len(forms), 'megas', sum(1 for f in forms if f.split('|')[5] == 'メガ'),
       'gmax', len(gmax), 'ztype', len(zt), 'zsig', len(zs))
 print('champions move changes applied:', len(champ_applied), champ_applied)

@@ -1,0 +1,17 @@
+{
+  "name": "ダメ計クイック",
+  "short_name": "ダメ計",
+  "description": "ポケモンチャンピオンズ基準のダメージ計算",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#15202b",
+  "theme_color": "#15202b",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

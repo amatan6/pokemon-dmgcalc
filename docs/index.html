@@ -1,0 +1,2822 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15202b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ダメ計">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{-webkit-text-size-adjust:100%}</style>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+}
+</script>
+</head>
+<body>
+<title>ダメ計クイック</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: 設定/フィールド / 手持ち2段 / 素早さボード / 結果 / 詳細編集 の主列と、右に定番ポケモンのサイドバー。スマホでは縦積み */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#15202b; --mute:#5c6b7a; --line:#d5dce3;
+  --me:#1d5fd1; --me-soft:#e3edfc; --op:#c8372d; --op-soft:#fbe6e3;
+  --ok:#1f8a4c; --warn:#b7791f; --bar-bg:#e4e9ee; --gold:#a8730a;
+  --font:'Noto Sans JP','Inter',system-ui,-apple-system,'Hiragino Sans',sans-serif;
+  --disp:'Space Grotesk','Noto Sans JP',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e141b; --panel:#16202a; --ink:#e7edf3; --mute:#93a2b2; --line:#2a3744;
+  --me:#6ea2ff; --me-soft:#14284a; --op:#ff7b6e; --op-soft:#3a1a18;
+  --ok:#52c98a; --warn:#e5b45c; --bar-bg:#243241; --gold:#e8b84a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e141b; --panel:#16202a; --ink:#e7edf3; --mute:#93a2b2; --line:#2a3744;
+  --me:#6ea2ff; --me-soft:#14284a; --op:#ff7b6e; --op-soft:#3a1a18;
+  --ok:#52c98a; --warn:#e5b45c; --bar-bg:#243241; --gold:#e8b84a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--disp);font-size:20px;margin:0;letter-spacing:.01em}
+h2{font-size:13px;margin:0;color:var(--mute);font-weight:700;letter-spacing:.06em}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--me);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:14px 16px;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"bar bar" "top side" "bot side"}
+.bar{grid-area:bar;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.top{grid-area:top;display:grid;gap:10px;min-width:0}
+.bot{grid-area:bot;display:grid;gap:14px;min-width:0;align-content:start}
+.side{grid-area:side;min-width:0}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "top" "side" "bot"}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;min-width:0}
+.ctl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--mute);font-size:13px}
+.ctl label{display:inline-flex;gap:6px;align-items:center}
+select,input[type=number],input[type=search],input[type=text]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 7px;min-width:0;max-width:100%}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{border:0;background:var(--bg);padding:5px 10px;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.field{display:grid;gap:8px}
+.fgrid{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px;color:var(--mute)}
+.fgrid label{display:inline-flex;gap:6px;align-items:center}
+.fgrid .grp{display:inline-flex;gap:10px;align-items:center;flex-wrap:wrap;padding:3px 0}
+.fgrid .grp b{font-size:12px;color:var(--ink)}
+.teamhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px}
+.teamhead b{font-size:14px}
+.me-t b.h{color:var(--me)} .op-t b.h{color:var(--op)}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{position:relative;border:2px solid var(--line);border-radius:9px;background:var(--bg);padding:8px 6px 7px;text-align:left;min-height:70px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.slot .nm{font-weight:700;font-size:13px;line-height:1.25;overflow-wrap:anywhere;padding-right:14px}
+.slot .sp{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.slot .sp b{color:var(--ink)}
+.slot.empty{border-style:dashed;color:var(--mute);align-items:center;justify-content:center;font-size:12px}
+.me-t .slot[aria-pressed=true]{border-color:var(--me);background:var(--me-soft)}
+.op-t .slot[aria-pressed=true]{border-color:var(--op);background:var(--op-soft)}
+.slot .lead{position:absolute;right:5px;top:4px;font-size:10px;font-weight:700;color:var(--mute);display:none}
+.slot[aria-pressed=true] .lead{display:block}
+.slot .x{position:absolute;right:2px;bottom:2px;border:0;background:none;color:var(--mute);font-size:15px;line-height:1;padding:2px 5px;border-radius:4px}
+.slot .x:hover{color:var(--op)}
+.chips{display:flex;flex-wrap:wrap;gap:3px}
+.chip{font-size:10.5px;font-weight:700;color:#fff;border-radius:4px;padding:0 5px;line-height:17px;white-space:nowrap}
+.tag{font-size:10.5px;font-weight:700;border-radius:4px;padding:0 5px;line-height:17px;border:1px solid var(--gold);color:var(--gold);white-space:nowrap}
+.sidehead{display:grid;gap:8px;margin-bottom:8px}
+.side .panel{position:sticky;top:12px}
+@media (max-width:860px){.side .panel{position:static}}
+.plist{display:flex;flex-wrap:wrap;gap:6px;max-height:calc(100vh - 260px);min-height:160px;overflow-y:auto;align-content:flex-start;padding:2px}
+@media (max-width:860px){.plist{max-height:210px}}
+.pk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 9px 3px 6px;font-size:12.5px}
+.pk:hover{border-color:var(--ink)}
+.pk i{display:inline-flex;gap:2px}
+.pk i s{width:8px;height:8px;border-radius:50%;display:block}
+.pk small{color:var(--mute);font-variant-numeric:tabular-nums}
+.pane2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.pane2{grid-template-columns:minmax(0,1fr)}}
+.res h3,.act h3,.spd h3{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.res.me h3 span.who{color:var(--me)} .res.op h3 span.who{color:var(--op)}
+.act.me,.res.me{border-top:3px solid var(--me)} .act.op,.res.op{border-top:3px solid var(--op)}
+.mv{padding:8px 0;border-top:1px solid var(--line);display:grid;gap:4px}
+.mv:first-of-type{border-top:0}
+.mvh{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mvn{font-weight:700}
+.cat{font-size:11.5px;color:var(--mute)}
+.eff{font-size:11px;font-weight:700;border-radius:4px;padding:0 5px;line-height:17px;border:1px solid var(--line)}
+.eff.se{color:var(--op);border-color:var(--op)} .eff.nv{color:var(--mute)} .eff.rs{color:var(--me);border-color:var(--me)}
+.best{font-size:10.5px;font-weight:700;color:var(--ok);margin-left:auto}
+.barx{height:12px;border-radius:6px;background:var(--bar-bg);overflow:hidden;display:flex}
+.barx i{display:block;height:100%}
+.barx b{display:block;height:100%;background:var(--warn);opacity:.55}
+.res.me .barx i{background:var(--me)} .res.op .barx i{background:var(--op)}
+.mvn2{font-variant-numeric:tabular-nums;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.mvn2 .pct{font-weight:700}
+.ko{font-weight:700} .ko.k1{color:var(--op)} .ko.k2{color:var(--warn)} .ko.k3{color:var(--mute)}
+.why{font-size:11.5px;color:var(--mute)}
+/* speed board */
+.spd .verdict{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14px;margin-bottom:10px}
+.spd .verdict .big{font-family:var(--disp);font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.spd .verdict .vs{color:var(--mute)}
+.spd .res-tag{font-weight:700;border-radius:6px;padding:2px 9px}
+.spd .res-tag.me{background:var(--me-soft);color:var(--me)} .spd .res-tag.op{background:var(--op-soft);color:var(--op)} .spd .res-tag.tie{background:var(--bar-bg)}
+.srow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 9.5em;gap:8px;align-items:center;padding:3px 0;font-size:12.5px}
+.srow .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow .n s{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;text-decoration:none}
+.srow.me .n s{background:var(--me)} .srow.op .n s{background:var(--op)}
+.srow .tr{height:10px;border-radius:5px;background:var(--bar-bg);overflow:hidden}
+.srow .tr i{display:block;height:100%;opacity:.45}
+.srow.me .tr i{background:var(--me)} .srow.op .tr i{background:var(--op)}
+.srow.act .tr i{opacity:1}
+.srow.act .n{font-weight:700}
+.srow .v{text-align:right;font-variant-numeric:tabular-nums}
+.srow .v small{color:var(--mute)}
+.srow .v b{font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:8px 0;text-align:center}
+.stats div{background:var(--bg);border-radius:6px;padding:3px 0;font-variant-numeric:tabular-nums}
+.stats small{display:block;color:var(--mute);font-size:10.5px}
+.stats b{font-size:13px}
+.up{color:var(--op)} .dn{color:var(--me)}
+.hint{color:var(--mute);font-size:13px;padding:6px 2px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:5px 11px;font-size:13px}
+.btn:hover{border-color:var(--ink)}
+.ed{display:grid;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.row label{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;color:var(--mute)}
+.evg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+.evg label{display:grid;gap:2px;font-size:11px;color:var(--mute);text-align:center}
+.evg input{width:100%;text-align:center;padding:5px 2px}
+.mvsel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mvsel input{width:100%}
+.gl{font-size:11.5px;color:var(--mute);font-weight:700;letter-spacing:.04em}
+details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
+.note{font-size:12px;color:var(--mute)}
+/* check rows inside speed / damage frames */
+.dmgs{display:flex;flex-direction:column;gap:14px}
+.ckbox{display:grid;gap:6px;margin:0 0 10px;padding:9px 10px;border-radius:8px;background:var(--bg)}
+.ckrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ckrow .who{font-size:12px;font-weight:700;min-width:6.5em;max-width:10em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ckrow.me .who{color:var(--me)} .ckrow.op .who{color:var(--op)}
+.ck{display:inline-flex;gap:5px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 7px;font-size:12.5px;background:var(--panel);cursor:pointer;user-select:none;line-height:1.5}
+.ck input{margin:0;width:14px;height:14px}
+.ckrow.me .ck input{accent-color:var(--me)} .ckrow.op .ck input{accent-color:var(--op)}
+.ckrow.me .ck.on{border-color:var(--me);background:var(--me-soft)} .ckrow.op .ck.on{border-color:var(--op);background:var(--op-soft)}
+.ckrow.all .ck.on{border-color:var(--ink)}
+.clr{margin-left:auto;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.clr:hover{border-color:var(--op);color:var(--op)}
+.order{font-size:11px;font-weight:700;border-radius:5px;padding:1px 7px;background:var(--ink);color:var(--bg)}
+.order.second{background:var(--bar-bg);color:var(--mute)}
+/* quick matchup panel */
+.quick .qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:860px){.quick .qgrid{grid-template-columns:minmax(0,1fr)}}
+.qcol{display:grid;gap:7px;border-radius:9px;padding:10px;background:var(--bg);min-width:0}
+.qcol.me{box-shadow:inset 3px 0 0 var(--me)} .qcol.op{box-shadow:inset 3px 0 0 var(--op)}
+.qh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
+.qh .sp{margin-left:auto;font-size:12px;color:var(--mute)} .qh .sp b{font-family:var(--disp);font-size:18px;color:var(--ink)}
+.qrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.ql{font-size:11px;color:var(--mute);font-weight:700;width:4.2em;flex:none;letter-spacing:.03em}
+.qb{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:3px 10px;font-size:12.5px;line-height:1.4}
+.qb:hover{border-color:var(--ink)}
+.qb[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.qcol.me .qb[aria-pressed=true]{background:var(--me);border-color:var(--me);color:#fff}
+.qcol.op .qb[aria-pressed=true]{background:var(--op);border-color:var(--op);color:#fff}
+.rk{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--panel);overflow:hidden;font-size:12px}
+.rk span{padding:0 4px;min-width:3.6em;text-align:center;font-variant-numeric:tabular-nums}
+.rk span b{font-weight:700}
+.rk button{border:0;background:none;width:24px;height:24px;font-size:15px;line-height:1;color:var(--mute)}
+.rk button:hover{color:var(--ink);background:var(--bar-bg)}
+.rk.on{border-color:var(--warn)}
+.qb small{opacity:.75}
+.qcol select{padding:2px 5px;font-size:12px}
+.srow .v .alt{display:block;font-size:10.5px;color:var(--gold)}
+@media (prefers-reduced-motion:no-preference){.barx i,.barx b,.srow .tr i{transition:width .15s}}
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <h1>ダメ計クイック</h1>
+    <div class="ctl"><label>Lv <select id="g-L"><option value="50">50</option><option value="100">100</option></select></label></div>
+  </header>
+
+  <section class="top">
+    <div class="panel field">
+      <h2>フィールド</h2>
+      <div class="fgrid">
+        <span class="note" id="f-auto" style="flex-basis:100%"></span>
+        <span class="grp"><label>天候 <select id="f-weather">
+          <option value="">なし</option><option value="sun">はれ</option><option value="rain">あめ</option><option value="sand">すなあらし</option><option value="snow">ゆき</option>
+          <option value="hsun">おおひでり</option><option value="hrain">おおあめ</option><option value="wind">らんきりゅう</option></select></label>
+        <label>フィールド <select id="f-terrain"><option value="">なし</option><option value="el">エレキ</option><option value="gr">グラス</option><option value="ps">サイコ</option><option value="fa">ミスト</option></select></label></span>
+        <span class="grp"><label><input type="checkbox" id="f-crit"> 急所</label>
+        <label><input type="checkbox" id="f-dbl"> ダブル</label>
+        <label><input type="checkbox" id="f-help"> てだすけ</label>
+        <label><input type="checkbox" id="f-tr"> トリックルーム</label></span>
+        <span class="grp"><b style="color:var(--me)">自分側</b>
+          <label>壁 <select id="f-scr-me"></select></label>
+          <label><input type="checkbox" id="f-tw-me"> おいかぜ</label>
+          <label><input type="checkbox" id="f-fg-me"> フレンドガード</label></span>
+        <span class="grp"><b style="color:var(--op)">相手側</b>
+          <label>壁 <select id="f-scr-op"></select></label>
+          <label><input type="checkbox" id="f-tw-op"> おいかぜ</label>
+          <label><input type="checkbox" id="f-fg-op"> フレンドガード</label></span>
+      </div>
+    </div>
+    <div class="panel me-t">
+      <div class="teamhead"><b class="h">自分の手持ち（プリセット）</b><span class="note">クリックで先発に選択</span></div>
+      <div class="slots" id="slots-me"></div>
+    </div>
+    <div class="panel op-t">
+      <div class="teamhead"><b class="h">相手の手持ち</b><span><button class="btn" data-act="clear-op">クリア</button></span></div>
+      <div class="slots" id="slots-op"></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="panel">
+      <div class="sidehead">
+        <h2>定番ポケモン</h2>
+        <span class="seg" role="group" aria-label="追加先">
+          <button data-act="addto" data-v="op" aria-pressed="true">相手に追加</button>
+          <button data-act="addto" data-v="me" aria-pressed="false">自分に追加</button>
+        </span>
+        <label class="ctl">相手の想定耐久
+          <select id="g-assume"><option value="none">無振り</option><option value="h">HP252</option><option value="hb">HP252 防御252</option><option value="hd">HP252 特防252</option></select>
+        </label>
+        <input type="search" id="q" placeholder="名前で検索（ひらがなOK）" autocomplete="off">
+      </div>
+      <div class="plist" id="plist"></div>
+      <p class="note" style="margin:8px 0 0">数字は素早さ種族値。収録外は「＋カスタム」で種族値を入力できます。</p>
+    </div>
+  </aside>
+
+  <section class="bot">
+    <div class="panel spd" id="spd"></div>
+    <div class="dmgs" id="dmgs">
+      <div class="panel res me" id="res-me"></div>
+      <div class="panel res op" id="res-op"></div>
+    </div>
+    <div class="pane2">
+      <div class="panel act me"><div id="sum-me"></div><div id="edit-me"></div></div>
+      <div class="panel act op"><div id="sum-op"></div><div id="edit-op"></div></div>
+    </div>
+    <p class="note" id="foot"></p>
+  </section>
+</div>
+<datalist id="dl"></datalist><datalist id="dlm"></datalist>
+
+<script>
+/* ================= データ ================= */
+const DEX_RAW=`フシギダネ|gr,po|45,49,49,65,65,45|しんりょく,,ようりょくそ|
+フシギソウ|gr,po|60,62,63,80,80,60|しんりょく,,ようりょくそ|
+フシギバナ|gr,po|80,82,83,100,100,80|しんりょく,,ようりょくそ|エナジーボール,ヘドロばくだん,ソーラービーム,ウッドハンマー
+ヒトカゲ|fi|39,52,43,60,50,65|もうか,,サンパワー|
+リザード|fi|58,64,58,80,65,80|もうか,,サンパワー|
+リザードン|fi,fl|78,84,78,109,85,100|もうか,,サンパワー|だいもんじ,エアスラッシュ,きあいだま,かえんほうしゃ
+ゼニガメ|wa|44,48,65,50,64,43|げきりゅう,,あめうけざら|
+カメール|wa|59,63,80,65,80,58|げきりゅう,,あめうけざら|
+カメックス|wa|79,83,100,85,105,78|げきりゅう,,あめうけざら|ハイドロポンプ,れいとうビーム,あくのはどう,きあいだま
+キャタピー|bu|45,30,35,20,20,45|りんぷん,,にげあし|
+トランセル|bu|50,20,55,25,25,30|だっぴ,,|
+バタフリー|bu,fl|60,45,50,90,80,70|ふくがん,,いろめがね|
+ビードル|bu,po|40,35,30,20,20,50|りんぷん,,にげあし|
+コクーン|bu,po|45,25,50,25,25,35|だっぴ,,|
+スピアー|bu,po|65,90,40,45,80,75|むしのしらせ,,スナイパー|
+ポッポ|no,fl|40,45,40,35,35,56|するどいめ,ちどりあし,はとむね|
+ピジョン|no,fl|63,60,55,50,50,71|するどいめ,ちどりあし,はとむね|
+ピジョット|no,fl|83,80,75,70,70,101|するどいめ,ちどりあし,はとむね|
+コラッタ|no|30,56,35,25,35,72|にげあし,こんじょう,はりきり|
+コラッタ(アローラ)|da,no|30,56,35,25,35,72|くいしんぼう,はりきり,あついしぼう|
+ラッタ|no|55,81,60,50,70,97|にげあし,こんじょう,はりきり|
+ラッタ(アローラ)|da,no|75,71,70,40,80,77|くいしんぼう,はりきり,あついしぼう|
+オニスズメ|no,fl|40,60,30,31,31,70|するどいめ,,スナイパー|
+オニドリル|no,fl|65,90,65,61,61,100|するどいめ,,スナイパー|
+アーボ|po|35,60,44,40,54,55|いかく,だっぴ,きんちょうかん|
+アーボック|po|60,95,69,65,79,80|いかく,だっぴ,きんちょうかん|
+ピカチュウ|el|35,55,40,50,50,90|せいでんき,,ひらいしん|10まんボルト,ボルトチェンジ,きあいだま,シャドーボール
+ピカチュウ(アローラ)|el|35,55,40,50,50,90|せいでんき,,ひらいしん|
+ライチュウ|el|60,90,55,90,80,110|せいでんき,,ひらいしん|ワイルドボルト,10まんボルト,きあいだま,アイアンテール
+ライチュウ(アローラ)|el,ps|60,85,50,95,85,110|サーフテール,,|
+サンド|gd|50,75,85,20,30,40|すながくれ,,すなかき|
+サンド(アローラ)|ic,st|50,75,90,10,35,40|ゆきがくれ,,ゆきかき|
+サンドパン|gd|75,100,110,45,55,65|すながくれ,,すなかき|
+サンドパン(アローラ)|ic,st|75,100,120,25,65,65|ゆきがくれ,,ゆきかき|
+ニドラン♀|po|55,47,52,40,40,41|どくのトゲ,とうそうしん,はりきり|
+ニドリーナ|po|70,62,67,55,55,56|どくのトゲ,とうそうしん,はりきり|
+ニドクイン|po,gd|90,92,87,75,85,76|どくのトゲ,とうそうしん,ちからずく|
+ニドラン♂|po|46,57,40,40,40,50|どくのトゲ,とうそうしん,はりきり|
+ニドリーノ|po|61,72,57,55,55,65|どくのトゲ,とうそうしん,はりきり|
+ニドキング|po,gd|81,102,77,85,75,85|どくのトゲ,とうそうしん,ちからずく|だいちのちから,ヘドロウェーブ,れいとうビーム,10まんボルト
+ピッピ|fa|70,45,48,60,65,35|メロメロボディ,マジックガード,フレンドガード|
+ピクシー|fa|95,70,73,95,90,60|メロメロボディ,マジックガード,てんねん|ムーンフォース,マジカルシャイン,かえんほうしゃ,きあいだま
+ロコン|fi|38,41,40,50,65,65|もらいび,,ひでり|
+ロコン(アローラ)|ic|38,41,40,50,65,65|ゆきがくれ,,ゆきふらし|
+キュウコン|fi|73,76,75,81,100,100|もらいび,,ひでり|だいもんじ,エナジーボール,シャドーボール,きあいだま
+キュウコン(アローラ)|ic,fa|73,67,75,81,100,109|ゆきがくれ,,ゆきふらし|
+プリン|no,fa|115,45,20,45,25,20|メロメロボディ,かちき,フレンドガード|
+プクリン|no,fa|140,70,45,85,50,45|メロメロボディ,かちき,おみとおし|
+ズバット|po,fl|40,45,35,30,40,55|せいしんりょく,,すりぬけ|
+ゴルバット|po,fl|75,80,70,65,75,90|せいしんりょく,,すりぬけ|
+ナゾノクサ|gr,po|45,50,55,75,65,30|ようりょくそ,,にげあし|
+クサイハナ|gr,po|60,65,70,85,75,40|ようりょくそ,,あくしゅう|
+ラフレシア|gr,po|75,80,85,110,90,50|ようりょくそ,,ほうし|
+パラス|bu,gr|35,70,55,45,55,25|ほうし,かんそうはだ,しめりけ|
+パラセクト|bu,gr|60,95,80,60,80,30|ほうし,かんそうはだ,しめりけ|
+コンパン|bu,po|60,55,50,40,55,45|ふくがん,いろめがね,にげあし|
+モルフォン|bu,po|70,65,60,90,75,90|りんぷん,いろめがね,ミラクルスキン|
+ディグダ|gd|10,55,25,35,45,95|すながくれ,ありじごく,すなのちから|
+ディグダ(アローラ)|gd,st|10,55,30,35,45,90|すながくれ,カーリーヘアー,すなのちから|
+ダグトリオ|gd|35,100,50,50,70,120|すながくれ,ありじごく,すなのちから|
+ダグトリオ(アローラ)|gd,st|35,100,60,50,70,110|すながくれ,カーリーヘアー,すなのちから|
+ニャース|no|40,45,35,40,40,90|ものひろい,テクニシャン,きんちょうかん|
+ニャース(アローラ)|da|40,35,35,50,40,90|ものひろい,テクニシャン,びびり|
+ニャース(ガラル)|st|50,65,55,40,40,40|ものひろい,かたいツメ,きんちょうかん|
+ペルシアン|no|65,70,60,65,65,115|じゅうなん,テクニシャン,きんちょうかん|
+ペルシアン(アローラ)|da|65,60,60,75,65,115|ファーコート,テクニシャン,びびり|
+コダック|wa|50,52,48,65,50,55|しめりけ,ノーてんき,すいすい|
+ゴルダック|wa|80,82,78,95,80,85|しめりけ,ノーてんき,すいすい|
+マンキー|fg|40,80,35,35,45,70|やるき,いかりのつぼ,まけんき|
+オコリザル|fg|65,105,60,60,70,95|やるき,いかりのつぼ,まけんき|
+ガーディ|fi|55,70,45,70,50,60|いかく,もらいび,せいぎのこころ|
+ガーディ(ヒスイ)|fi,ro|60,75,45,65,50,55|いかく,もらいび,いしあたま|
+ウインディ|fi|90,110,80,100,80,95|いかく,もらいび,せいぎのこころ|フレアドライブ,ワイルドボルト,インファイト,しんそく
+ウインディ(ヒスイ)|fi,ro|95,115,80,95,80,90|いかく,もらいび,いしあたま|
+ニョロモ|wa|40,50,40,40,40,90|ちょすい,しめりけ,すいすい|
+ニョロゾ|wa|65,65,65,50,50,90|ちょすい,しめりけ,すいすい|
+ニョロボン|wa,fg|90,95,95,70,90,70|ちょすい,しめりけ,すいすい|たきのぼり,ドレインパンチ,つららおとし,じしん
+ケーシィ|ps|25,20,15,105,55,90|シンクロ,せいしんりょく,マジックガード|
+ユンゲラー|ps|40,35,30,120,70,105|シンクロ,せいしんりょく,マジックガード|
+フーディン|ps|55,50,45,135,95,120|シンクロ,せいしんりょく,マジックガード|
+ワンリキー|fg|70,80,50,35,35,35|こんじょう,ノーガード,ふくつのこころ|
+ゴーリキー|fg|80,100,70,50,60,45|こんじょう,ノーガード,ふくつのこころ|
+カイリキー|fg|90,130,80,65,85,55|こんじょう,ノーガード,ふくつのこころ|インファイト,ばかぢから,ストーンエッジ,ふいうち
+マダツボミ|gr,po|50,75,35,70,30,40|ようりょくそ,,くいしんぼう|
+ウツドン|gr,po|65,90,50,85,45,55|ようりょくそ,,くいしんぼう|
+ウツボット|gr,po|80,105,65,100,70,70|ようりょくそ,,くいしんぼう|
+メノクラゲ|wa,po|40,40,35,50,100,70|クリアボディ,ヘドロえき,あめうけざら|
+ドククラゲ|wa,po|80,70,65,80,120,100|クリアボディ,ヘドロえき,あめうけざら|
+イシツブテ|ro,gd|40,80,100,30,30,20|いしあたま,がんじょう,すながくれ|
+イシツブテ(アローラ)|ro,el|40,80,100,30,30,20|じりょく,がんじょう,エレキスキン|
+ゴローン|ro,gd|55,95,115,45,45,35|いしあたま,がんじょう,すながくれ|
+ゴローン(アローラ)|ro,el|55,95,115,45,45,35|じりょく,がんじょう,エレキスキン|
+ゴローニャ|ro,gd|80,120,130,55,65,45|いしあたま,がんじょう,すながくれ|
+ゴローニャ(アローラ)|ro,el|80,120,130,55,65,45|じりょく,がんじょう,エレキスキン|
+ポニータ|fi|50,85,55,65,65,90|にげあし,もらいび,ほのおのからだ|
+ポニータ(ガラル)|ps|50,85,55,65,65,90|にげあし,パステルベール,きけんよち|
+ギャロップ|fi|65,100,70,80,80,105|にげあし,もらいび,ほのおのからだ|
+ギャロップ(ガラル)|ps,fa|65,100,70,80,80,105|にげあし,パステルベール,きけんよち|
+ヤドン|wa,ps|90,65,65,40,40,15|どんかん,マイペース,さいせいりょく|
+ヤドン(ガラル)|ps|90,65,65,40,40,15|くいしんぼう,マイペース,さいせいりょく|
+ヤドラン|wa,ps|95,75,110,100,80,30|どんかん,マイペース,さいせいりょく|サイコキネシス,ねっとう,れいとうビーム,かえんほうしゃ
+ヤドラン(ガラル)|po,ps|95,100,95,100,70,30|クイックドロウ,マイペース,さいせいりょく|
+コイル|el,st|25,35,70,95,55,45|じりょく,がんじょう,アナライズ|
+レアコイル|el,st|50,60,95,120,70,70|じりょく,がんじょう,アナライズ|
+カモネギ|no,fl|52,90,55,58,62,60|するどいめ,せいしんりょく,まけんき|
+カモネギ(ガラル)|fg|52,95,55,58,62,55|ふくつのこころ,,きもったま|
+ドードー|no,fl|35,85,45,35,35,75|にげあし,はやおき,ちどりあし|
+ドードリオ|no,fl|60,110,70,60,60,110|にげあし,はやおき,ちどりあし|
+パウワウ|wa|65,45,55,45,70,45|あついしぼう,うるおいボディ,アイスボディ|
+ジュゴン|wa,ic|90,70,80,70,95,70|あついしぼう,うるおいボディ,アイスボディ|
+ベトベター|po|80,80,50,40,50,25|あくしゅう,ねんちゃく,どくしゅ|
+ベトベター(アローラ)|po,da|80,80,50,40,50,25|どくしゅ,くいしんぼう,かがくのちから|
+ベトベトン|po|105,105,75,65,100,50|あくしゅう,ねんちゃく,どくしゅ|
+ベトベトン(アローラ)|po,da|105,105,75,65,100,50|どくしゅ,くいしんぼう,かがくのちから|
+シェルダー|wa|30,65,100,45,25,40|シェルアーマー,スキルリンク,ぼうじん|
+パルシェン|wa,ic|50,95,180,85,45,70|シェルアーマー,スキルリンク,ぼうじん|
+ゴース|gh,po|30,35,30,100,35,80|ふゆう,,|
+ゴースト|gh,po|45,50,45,115,55,95|ふゆう,,|
+ゲンガー|gh,po|60,65,60,130,75,110|のろわれボディ,,|シャドーボール,ヘドロばくだん,きあいだま,10まんボルト
+イワーク|ro,gd|35,45,160,30,45,70|いしあたま,がんじょう,くだけるよろい|
+スリープ|ps|60,48,45,43,90,42|ふみん,よちむ,せいしんりょく|
+スリーパー|ps|85,73,70,73,115,67|ふみん,よちむ,せいしんりょく|
+クラブ|wa|30,105,90,25,25,50|かいりきバサミ,シェルアーマー,ちからずく|
+キングラー|wa|55,130,115,50,50,75|かいりきバサミ,シェルアーマー,ちからずく|
+ビリリダマ|el|40,30,50,55,55,100|ぼうおん,せいでんき,ゆうばく|
+ビリリダマ(ヒスイ)|el,gr|40,30,50,55,55,100|ぼうおん,せいでんき,ゆうばく|
+マルマイン|el|60,50,70,80,80,150|ぼうおん,せいでんき,ゆうばく|
+マルマイン(ヒスイ)|el,gr|60,50,70,80,80,150|ぼうおん,せいでんき,ゆうばく|
+タマタマ|gr,ps|60,40,80,60,45,40|ようりょくそ,,しゅうかく|
+ナッシー|gr,ps|95,95,85,125,75,55|ようりょくそ,,しゅうかく|
+ナッシー(アローラ)|gr,dr|95,105,85,125,75,45|おみとおし,,しゅうかく|
+カラカラ|gd|50,50,95,40,50,35|いしあたま,ひらいしん,カブトアーマー|
+ガラガラ|gd|60,80,110,50,80,45|いしあたま,ひらいしん,カブトアーマー|
+ガラガラ(アローラ)|fi,gh|60,80,110,50,80,45|のろわれボディ,ひらいしん,いしあたま|
+サワムラー|fg|50,120,53,35,110,87|じゅうなん,すてみ,かるわざ|
+エビワラー|fg|50,105,79,35,110,76|するどいめ,てつのこぶし,せいしんりょく|
+ベロリンガ|no|90,55,75,60,75,30|マイペース,どんかん,ノーてんき|
+ドガース|po|40,65,95,60,45,35|ふゆう,かがくへんかガス,あくしゅう|
+マタドガス|po|65,90,120,85,70,60|ふゆう,かがくへんかガス,あくしゅう|
+マタドガス(ガラル)|po,fa|65,90,120,85,70,60|ふゆう,かがくへんかガス,ミストメイカー|
+サイホーン|gd,ro|80,85,95,30,30,25|ひらいしん,いしあたま,すてみ|
+サイドン|gd,ro|105,130,120,45,45,40|ひらいしん,いしあたま,すてみ|
+ラッキー|no|250,5,5,35,105,50|しぜんかいふく,てんのめぐみ,いやしのこころ|
+モンジャラ|gr|65,55,115,100,40,60|ようりょくそ,リーフガード,さいせいりょく|
+ガルーラ|no|105,95,80,40,80,90|はやおき,きもったま,せいしんりょく|すてみタックル,ふいうち,じしん,ほのおのパンチ
+タッツー|wa|30,40,70,70,25,60|すいすい,スナイパー,しめりけ|
+シードラ|wa|55,65,95,95,45,85|どくのトゲ,スナイパー,しめりけ|
+トサキント|wa|45,67,60,35,50,63|すいすい,みずのベール,ひらいしん|
+アズマオウ|wa|80,92,65,65,80,68|すいすい,みずのベール,ひらいしん|
+ヒトデマン|wa|30,45,55,70,55,85|はっこう,しぜんかいふく,アナライズ|
+スターミー|wa,ps|60,75,85,100,85,115|はっこう,しぜんかいふく,アナライズ|ハイドロポンプ,サイコキネシス,れいとうビーム,10まんボルト
+バリヤード|ps,fa|40,45,65,100,120,90|ぼうおん,フィルター,テクニシャン|サイコキネシス,ムーンフォース,シャドーボール,きあいだま
+バリヤード(ガラル)|ic,ps|50,65,65,90,90,100|やるき,バリアフリー,アイスボディ|
+ストライク|bu,fl|70,110,80,55,80,105|むしのしらせ,テクニシャン,ふくつのこころ|
+ルージュラ|ic,ps|65,50,35,115,95,95|どんかん,よちむ,かんそうはだ|
+エレブー|el|65,83,57,95,85,105|せいでんき,,やるき|
+ブーバー|fi|65,95,57,100,85,93|ほのおのからだ,,やるき|
+カイロス|bu|65,125,100,55,70,85|かいりきバサミ,かたやぶり,じしんかじょう|
+ケンタロス|no|75,100,95,40,70,110|いかく,いかりのつぼ,ちからずく|
+ケンタロス(パルデア・コンバット)|fg|75,110,105,30,70,100|いかく,いかりのつぼ,はんすう|
+ケンタロス(パルデア・ブレイズ)|fg,fi|75,110,105,30,70,100|いかく,いかりのつぼ,はんすう|
+ケンタロス(パルデア・ウォーター)|fg,wa|75,110,105,30,70,100|いかく,いかりのつぼ,はんすう|
+コイキング|wa|20,10,55,15,20,80|すいすい,,びびり|
+ギャラドス|wa,fl|95,125,79,60,100,81|いかく,,じしんかじょう|たきのぼり,かみくだく,じしん,ストーンエッジ
+ラプラス|wa,ic|130,85,80,85,95,60|ちょすい,シェルアーマー,うるおいボディ|ハイドロポンプ,ふぶき,10まんボルト,フリーズドライ
+メタモン|no|48,48,48,48,48,48|じゅうなん,,かわりもの|
+イーブイ|no|55,55,50,45,65,55|にげあし,てきおうりょく,きけんよち|
+シャワーズ|wa|130,65,60,110,95,65|ちょすい,,うるおいボディ|ハイドロポンプ,れいとうビーム,シャドーボール,きあいだま
+サンダース|el|65,65,60,110,95,130|ちくでん,,はやあし|10まんボルト,ボルトチェンジ,シャドーボール,きあいだま
+ブースター|fi|65,130,60,95,110,65|もらいび,,こんじょう|フレアドライブ,すてみタックル,しんそく,ワイルドボルト
+ポリゴン|no|65,60,70,85,75,40|トレース,ダウンロード,アナライズ|
+オムナイト|ro,wa|35,40,100,90,55,35|すいすい,シェルアーマー,くだけるよろい|
+オムスター|ro,wa|70,60,125,115,70,55|すいすい,シェルアーマー,くだけるよろい|
+カブト|ro,wa|30,80,90,55,45,55|すいすい,カブトアーマー,くだけるよろい|
+カブトプス|ro,wa|60,115,105,65,70,80|すいすい,カブトアーマー,くだけるよろい|
+プテラ|ro,fl|80,105,65,60,75,130|いしあたま,プレッシャー,きんちょうかん|
+カビゴン|no|160,110,65,65,110,30|めんえき,あついしぼう,くいしんぼう|すてみタックル,じしん,ばかぢから,ほのおのパンチ
+フリーザー|ic,fl|90,85,100,95,125,85|プレッシャー,,ゆきがくれ|
+フリーザー(ガラル)|ps,fl|90,85,85,125,100,95|かちき,,|
+サンダー|el,fl|90,90,85,125,90,100|プレッシャー,,せいでんき|
+サンダー(ガラル)|fg,fl|90,125,90,85,90,100|まけんき,,|
+ファイヤー|fi,fl|90,100,90,125,85,90|プレッシャー,,ほのおのからだ|
+ファイヤー(ガラル)|da,fl|90,85,90,100,125,90|ぎゃくじょう,,|
+ミニリュウ|dr|41,64,45,50,50,50|だっぴ,,ふしぎなうろこ|
+ハクリュー|dr|61,84,65,70,70,70|だっぴ,,ふしぎなうろこ|
+カイリュー|dr,fl|91,134,95,100,100,80|せいしんりょく,,マルチスケイル|げきりん,しんそく,じしん,ほのおのパンチ
+ミュウツー|ps|106,110,90,154,90,130|プレッシャー,,きんちょうかん|サイコブースト,きあいだま,シャドーボール,れいとうビーム
+ミュウ|ps|100,100,100,100,100,100|シンクロ,,|サイコキネシス,シャドーボール,かえんほうしゃ,10まんボルト
+チコリータ|gr|45,49,65,49,65,45|しんりょく,,リーフガード|
+ベイリーフ|gr|60,62,80,63,80,60|しんりょく,,リーフガード|
+メガニウム|gr|80,82,100,83,100,80|しんりょく,,リーフガード|ウッドハンマー,じしん,どくづき,いわなだれ
+ヒノアラシ|fi|39,52,43,60,50,65|もうか,,もらいび|
+マグマラシ|fi|58,64,58,80,65,80|もうか,,もらいび|
+バクフーン|fi|78,84,78,109,85,100|もうか,,もらいび|ふんか,だいもんじ,きあいだま,シャドーボール
+バクフーン(ヒスイ)|fi,gh|73,84,78,119,85,95|もうか,,おみとおし|
+ワニノコ|wa|50,65,64,44,48,43|げきりゅう,,ちからずく|
+アリゲイツ|wa|65,80,80,59,63,58|げきりゅう,,ちからずく|
+オーダイル|wa|85,105,100,79,83,78|げきりゅう,,ちからずく|アクアブレイク,じしん,かみくだく,れいとうパンチ
+オタチ|no|35,46,34,35,45,20|にげあし,するどいめ,おみとおし|
+オオタチ|no|85,76,64,45,55,90|にげあし,するどいめ,おみとおし|
+ホーホー|no,fl|60,30,30,36,56,50|ふみん,するどいめ,いろめがね|
+ヨルノズク|no,fl|100,50,50,86,96,70|ふみん,するどいめ,いろめがね|
+レディバ|bu,fl|40,20,30,40,80,55|むしのしらせ,はやおき,びびり|
+レディアン|bu,fl|55,35,50,55,110,85|むしのしらせ,はやおき,てつのこぶし|
+イトマル|bu,po|40,60,40,40,40,30|むしのしらせ,ふみん,スナイパー|
+アリアドス|bu,po|70,90,70,60,70,40|むしのしらせ,ふみん,スナイパー|
+クロバット|po,fl|85,90,80,70,80,130|せいしんりょく,,すりぬけ|
+チョンチー|wa,el|75,38,38,56,56,67|ちくでん,はっこう,ちょすい|
+ランターン|wa,el|125,58,58,76,76,67|ちくでん,はっこう,ちょすい|
+ピチュー|el|20,40,15,35,35,60|せいでんき,,ひらいしん|
+ピィ|fa|50,25,28,45,55,15|メロメロボディ,マジックガード,フレンドガード|
+ププリン|no,fa|90,30,15,40,20,15|メロメロボディ,かちき,フレンドガード|
+トゲピー|fa|35,20,65,40,65,20|はりきり,てんのめぐみ,きょううん|
+トゲチック|fa,fl|55,40,85,80,105,40|はりきり,てんのめぐみ,きょううん|
+ネイティ|ps,fl|40,50,45,70,45,70|シンクロ,はやおき,マジックミラー|
+ネイティオ|ps,fl|65,75,70,95,70,95|シンクロ,はやおき,マジックミラー|
+メリープ|el|55,40,40,65,45,35|せいでんき,,プラス|
+モココ|el|70,55,55,80,60,45|せいでんき,,プラス|
+デンリュウ|el|90,75,85,115,90,55|せいでんき,,プラス|
+キレイハナ|gr|75,80,95,90,100,50|ようりょくそ,,いやしのこころ|
+マリル|wa,fa|70,20,50,20,50,40|あついしぼう,ちからもち,そうしょく|
+マリルリ|wa,fa|100,50,80,60,80,50|あついしぼう,ちからもち,そうしょく|
+ウソッキー|ro|70,100,115,30,65,30|がんじょう,いしあたま,びびり|
+ニョロトノ|wa|90,75,75,90,100,70|ちょすい,しめりけ,あめふらし|
+ハネッコ|gr,fl|35,35,40,35,55,50|ようりょくそ,リーフガード,すりぬけ|
+ポポッコ|gr,fl|55,45,50,45,65,80|ようりょくそ,リーフガード,すりぬけ|
+ワタッコ|gr,fl|75,55,70,55,95,110|ようりょくそ,リーフガード,すりぬけ|
+エイパム|no|55,70,55,40,55,85|にげあし,ものひろい,スキルリンク|
+ヒマナッツ|gr|30,30,30,30,30,30|ようりょくそ,サンパワー,はやおき|
+キマワリ|gr|75,75,55,105,85,30|ようりょくそ,サンパワー,はやおき|
+ヤンヤンマ|bu,fl|65,65,45,75,45,95|かそく,ふくがん,おみとおし|
+ウパー|wa,gd|55,45,45,25,25,15|しめりけ,ちょすい,てんねん|
+ウパー(パルデア)|po,gd|55,45,45,25,25,15|どくのトゲ,ちょすい,てんねん|
+ヌオー|wa,gd|95,85,85,65,65,35|しめりけ,ちょすい,てんねん|じしん,たきのぼり,つららおとし,アイアンテール
+エーフィ|ps|65,65,60,130,95,110|シンクロ,,マジックミラー|サイコキネシス,シャドーボール,あくのはどう,エナジーボール
+ブラッキー|da|95,65,110,60,130,65|シンクロ,,せいしんりょく|イカサマ,あくのはどう,シャドーボール,ふいうち
+ヤミカラス|da,fl|60,85,42,85,42,91|ふみん,きょううん,いたずらごころ|
+ヤドキング|wa,ps|95,75,80,100,110,30|どんかん,マイペース,さいせいりょく|
+ヤドキング(ガラル)|po,ps|95,65,80,110,110,30|きみょうなくすり,マイペース,さいせいりょく|
+ムウマ|gh|60,60,60,85,85,85|ふゆう,,|
+アンノーン|ps|48,72,48,72,48,48|ふゆう,,|
+ソーナンス|ps|190,33,58,33,58,33|かげふみ,,テレパシー|
+キリンリキ|no,ps|70,80,65,90,65,85|せいしんりょく,はやおき,そうしょく|
+クヌギダマ|bu|50,65,90,35,35,15|がんじょう,,ぼうじん|
+フォレトス|bu,st|75,90,140,60,60,40|がんじょう,,ぼうじん|
+ノコッチ|no|100,70,70,65,65,45|てんのめぐみ,にげあし,びびり|
+グライガー|gd,fl|65,75,105,35,65,85|かいりきバサミ,すながくれ,めんえき|
+ハガネール|st,gd|75,85,200,55,65,30|いしあたま,がんじょう,ちからずく|アイアンテール,じしん,ストーンエッジ,ドラゴンテール
+ブルー|fa|60,80,50,40,40,30|いかく,にげあし,びびり|
+グランブル|fa|90,120,75,60,60,45|いかく,はやあし,びびり|
+ハリーセン|wa,po|65,95,85,55,55,85|どくのトゲ,すいすい,いかく|
+ハリーセン(ヒスイ)|da,po|65,95,85,55,55,85|どくのトゲ,すいすい,いかく|
+ハッサム|bu,st|70,130,100,55,80,65|むしのしらせ,テクニシャン,ライトメタル|バレットパンチ,とんぼがえり,インファイト,ほのおのパンチ
+ツボツボ|bu,ro|20,10,230,10,230,5|がんじょう,くいしんぼう,あまのじゃく|
+ヘラクロス|bu,fg|80,125,75,40,95,85|むしのしらせ,こんじょう,じしんかじょう|メガホーン,インファイト,ストーンエッジ,じしん
+ニューラ|da,ic|55,95,55,35,75,115|せいしんりょく,するどいめ,わるいてぐせ|
+ニューラ(ヒスイ)|fg,po|55,95,55,35,75,115|せいしんりょく,するどいめ,わるいてぐせ|
+ヒメグマ|no|60,80,50,50,50,40|ものひろい,はやあし,みつあつめ|
+リングマ|no|90,130,75,75,75,55|こんじょう,はやあし,きんちょうかん|
+マグマッグ|fi|40,40,40,70,40,20|マグマのよろい,ほのおのからだ,くだけるよろい|
+マグカルゴ|fi,ro|60,50,120,90,80,30|マグマのよろい,ほのおのからだ,くだけるよろい|
+ウリムー|ic,gd|50,50,40,30,30,50|どんかん,ゆきがくれ,あついしぼう|
+イノムー|ic,gd|100,100,80,60,60,50|どんかん,ゆきがくれ,あついしぼう|
+サニーゴ|wa,ro|65,55,95,65,95,35|はりきり,しぜんかいふく,さいせいりょく|
+サニーゴ(ガラル)|gh|60,55,100,65,100,30|くだけるよろい,,のろわれボディ|
+テッポウオ|wa|35,65,35,65,35,65|はりきり,スナイパー,ムラっけ|
+オクタン|wa|75,105,75,105,75,45|きゅうばん,スナイパー,ムラっけ|
+デリバード|ic,fl|45,55,45,65,45,75|やるき,はりきり,ふみん|
+マンタイン|wa,fl|85,40,70,80,140,70|すいすい,ちょすい,みずのベール|
+エアームド|st,fl|65,80,140,40,70,70|するどいめ,がんじょう,くだけるよろい|
+デルビル|da,fi|45,60,30,80,50,65|はやおき,もらいび,きんちょうかん|
+ヘルガー|da,fi|75,90,50,110,80,95|はやおき,もらいび,きんちょうかん|あくのはどう,だいもんじ,きあいだま,ヘドロばくだん
+キングドラ|wa,dr|75,95,95,95,95,85|すいすい,スナイパー,しめりけ|ハイドロポンプ,りゅうせいぐん,れいとうビーム,ラスターカノン
+ゴマゾウ|gd|90,60,60,40,40,40|ものひろい,,すながくれ|
+ドンファン|gd|90,120,120,60,60,50|がんじょう,,すながくれ|
+ポリゴン2|no|85,80,90,105,95,60|トレース,ダウンロード,アナライズ|10まんボルト,れいとうビーム,シャドーボール,ハイパーボイス
+オドシシ|no|73,95,62,85,65,85|いかく,おみとおし,そうしょく|
+ドーブル|no|55,20,35,20,45,75|マイペース,テクニシャン,ムラっけ|
+バルキー|fg|35,35,35,35,35,35|こんじょう,ふくつのこころ,やるき|
+カポエラー|fg|50,95,95,35,110,70|いかく,テクニシャン,ふくつのこころ|
+ムチュール|ic,ps|45,30,15,85,65,65|どんかん,よちむ,うるおいボディ|
+エレキッド|el|45,63,37,65,55,95|せいでんき,,やるき|
+ブビィ|fi|45,75,37,70,55,83|ほのおのからだ,,やるき|
+ミルタンク|no|95,80,105,40,70,100|あついしぼう,きもったま,そうしょく|
+ハピナス|no|255,10,10,75,135,55|しぜんかいふく,てんのめぐみ,いやしのこころ|
+ライコウ|el|90,85,75,115,100,115|プレッシャー,,せいしんりょく|10まんボルト,きあいだま,ヘドロばくだん,エナジーボール
+エンテイ|fi|115,115,85,90,75,100|プレッシャー,,せいしんりょく|せいなるほのお,インファイト,しんそく,いわなだれ
+スイクン|wa|100,75,115,90,115,85|プレッシャー,,せいしんりょく|ハイドロポンプ,れいとうビーム,ねっとう,シャドーボール
+ヨーギラス|ro,gd|50,64,50,45,50,41|こんじょう,,すながくれ|
+サナギラス|ro,gd|70,84,70,65,70,51|だっぴ,,|
+バンギラス|ro,da|100,134,110,95,100,61|すなおこし,,きんちょうかん|ストーンエッジ,かみくだく,じしん,ばかぢから
+ルギア|ps,fl|106,90,130,90,154,110|プレッシャー,,マルチスケイル|サイコキネシス,エアスラッシュ,ハイドロポンプ,れいとうビーム
+ホウオウ|fi,fl|106,130,90,110,154,90|プレッシャー,,さいせいりょく|せいなるほのお,ブレイブバード,じしん,ストーンエッジ
+セレビィ|ps,gr|100,100,100,100,100,100|しぜんかいふく,,|
+キモリ|gr|40,45,35,65,55,70|しんりょく,,かるわざ|
+ジュプトル|gr|50,65,45,85,65,95|しんりょく,,かるわざ|
+ジュカイン|gr|70,85,65,105,85,120|しんりょく,,かるわざ|リーフストーム,りゅうのはどう,きあいだま,エナジーボール
+アチャモ|fi|45,60,40,70,50,45|もうか,,かそく|
+ワカシャモ|fi,fg|60,85,60,85,60,55|もうか,,かそく|
+バシャーモ|fi,fg|80,120,70,110,70,80|もうか,,かそく|フレアドライブ,インファイト,ブレイズキック,ストーンエッジ
+ミズゴロウ|wa|50,70,50,50,50,40|げきりゅう,,しめりけ|
+ヌマクロー|wa,gd|70,85,70,60,70,50|げきりゅう,,しめりけ|
+ラグラージ|wa,gd|100,110,90,85,90,60|げきりゅう,,しめりけ|ウェーブタックル,じしん,ストーンエッジ,アイアンヘッド
+ポチエナ|da|35,55,35,30,30,35|にげあし,はやあし,びびり|
+グラエナ|da|70,90,70,60,60,70|いかく,はやあし,じしんかじょう|
+ジグザグマ|no|38,30,41,30,41,60|ものひろい,くいしんぼう,はやあし|
+ジグザグマ(ガラル)|da,no|38,30,41,30,41,60|ものひろい,くいしんぼう,はやあし|
+マッスグマ|no|78,70,61,50,61,100|ものひろい,くいしんぼう,はやあし|
+マッスグマ(ガラル)|da,no|78,70,61,50,61,100|ものひろい,くいしんぼう,はやあし|
+ケムッソ|bu|45,45,35,20,30,20|りんぷん,,にげあし|
+カラサリス|bu|50,35,55,25,25,15|だっぴ,,|
+アゲハント|bu,fl|60,70,50,100,50,65|むしのしらせ,,とうそうしん|
+マユルド|bu|50,35,55,25,25,15|だっぴ,,|
+ドクケイル|bu,po|60,50,70,50,90,65|りんぷん,,ふくがん|
+ハスボー|wa,gr|40,30,30,40,50,30|すいすい,あめうけざら,マイペース|
+ハスブレロ|wa,gr|60,50,50,60,70,50|すいすい,あめうけざら,マイペース|
+ルンパッパ|wa,gr|80,70,70,90,100,70|すいすい,あめうけざら,マイペース|ハイドロポンプ,エナジーボール,れいとうビーム,きあいだま
+タネボー|gr|40,40,50,30,30,30|ようりょくそ,はやおき,わるいてぐせ|
+コノハナ|gr,da|70,70,40,60,40,60|ようりょくそ,はやおき,わるいてぐせ|
+ダーテング|gr,da|90,100,60,90,60,80|ようりょくそ,かぜのり,わるいてぐせ|
+スバメ|no,fl|40,55,30,30,30,85|こんじょう,,きもったま|
+オオスバメ|no,fl|60,85,60,75,50,125|こんじょう,,きもったま|
+キャモメ|wa,fl|40,30,30,55,30,85|するどいめ,うるおいボディ,あめうけざら|
+ペリッパー|wa,fl|60,50,100,95,70,65|するどいめ,あめふらし,あめうけざら|
+ラルトス|ps,fa|28,25,25,45,35,40|シンクロ,トレース,テレパシー|
+キルリア|ps,fa|38,35,35,65,55,50|シンクロ,トレース,テレパシー|
+サーナイト|ps,fa|68,65,65,125,115,80|シンクロ,トレース,テレパシー|ムーンフォース,サイコキネシス,シャドーボール,きあいだま
+アメタマ|bu,wa|40,30,32,50,52,65|すいすい,,あめうけざら|
+アメモース|bu,fl|70,60,62,100,82,80|いかく,,きんちょうかん|
+キノココ|gr|60,40,60,40,60,35|ほうし,ポイズンヒール,はやあし|
+キノガッサ|gr,fg|60,130,80,60,60,70|ほうし,ポイズンヒール,テクニシャン|タネマシンガン,マッハパンチ,ストーンエッジ,ドレインパンチ
+ナマケロ|no|60,60,60,35,35,30|なまけ,,|
+ヤルキモノ|no|80,80,80,55,55,90|やるき,,|
+ケッキング|no|150,160,100,95,65,100|なまけ,,|
+ツチニン|bu,gd|31,45,90,30,30,40|ふくがん,,にげあし|
+テッカニン|bu,fl|61,90,45,50,50,160|かそく,,すりぬけ|
+ヌケニン|bu,gh|1,90,45,30,30,40|ふしぎなまもり,,|
+ゴニョニョ|no|64,51,23,51,23,28|ぼうおん,,びびり|
+ドゴーム|no|84,71,43,71,43,48|ぼうおん,,きもったま|
+バクオング|no|104,91,63,91,73,68|ぼうおん,,きもったま|
+マクノシタ|fg|72,60,30,20,30,25|あついしぼう,こんじょう,ちからずく|
+ハリテヤマ|fg|144,120,60,40,60,50|あついしぼう,こんじょう,ちからずく|ドレインパンチ,ふいうち,ばかぢから,ストーンエッジ
+ルリリ|no,fa|50,20,40,20,40,20|あついしぼう,ちからもち,そうしょく|
+ノズパス|ro|30,45,135,45,90,30|がんじょう,じりょく,すなのちから|
+エネコ|no|50,45,45,35,35,50|メロメロボディ,ノーマルスキン,ミラクルスキン|
+エネコロロ|no|70,65,65,55,55,90|メロメロボディ,ノーマルスキン,ミラクルスキン|
+ヤミラミ|da,gh|50,75,75,65,65,50|するどいめ,あとだし,いたずらごころ|
+クチート|st,fa|50,85,85,55,55,50|かいりきバサミ,いかく,ちからずく|
+ココドラ|st,ro|50,70,100,40,40,30|がんじょう,いしあたま,ヘヴィメタル|
+コドラ|st,ro|60,90,140,50,50,40|がんじょう,いしあたま,ヘヴィメタル|
+ボスゴドラ|st,ro|70,110,180,60,60,50|がんじょう,いしあたま,ヘヴィメタル|
+アサナン|fg,ps|30,40,55,40,55,60|ヨガパワー,,テレパシー|
+チャーレム|fg,ps|60,60,75,60,75,80|ヨガパワー,,テレパシー|
+ラクライ|el|40,45,40,65,40,65|せいでんき,ひらいしん,マイナス|
+ライボルト|el|70,75,60,105,60,105|せいでんき,ひらいしん,マイナス|
+プラスル|el|60,50,40,85,75,95|プラス,,ひらいしん|
+マイナン|el|60,40,50,75,85,95|マイナス,,ちくでん|
+バルビート|bu|65,73,75,47,85,85|はっこう,むしのしらせ,いたずらごころ|
+イルミーゼ|bu|65,47,75,73,85,85|どんかん,いろめがね,いたずらごころ|
+ロゼリア|gr,po|50,60,45,100,80,65|しぜんかいふく,どくのトゲ,リーフガード|
+ゴクリン|po|70,43,53,43,53,40|ヘドロえき,ねんちゃく,くいしんぼう|
+マルノーム|po|100,73,83,73,83,55|ヘドロえき,ねんちゃく,くいしんぼう|
+キバニア|wa,da|45,90,20,65,20,65|さめはだ,,かそく|
+サメハダー|wa,da|70,120,40,95,40,95|さめはだ,,かそく|
+ホエルコ|wa|130,70,35,70,35,60|みずのベール,どんかん,プレッシャー|
+ホエルオー|wa|170,90,45,90,45,60|みずのベール,どんかん,プレッシャー|
+ドンメル|fi,gd|60,60,40,65,45,35|どんかん,たんじゅん,マイペース|
+バクーダ|fi,gd|70,100,70,105,75,40|マグマのよろい,ハードロック,いかりのつぼ|
+コータス|fi|70,85,140,85,70,20|しろいけむり,ひでり,シェルアーマー|
+バネブー|ps|60,25,35,70,80,60|あついしぼう,マイペース,くいしんぼう|
+ブーピッグ|ps|80,45,65,90,110,80|あついしぼう,マイペース,くいしんぼう|
+パッチール|no|60,60,60,60,60,60|マイペース,ちどりあし,あまのじゃく|
+ナックラー|gd|45,100,45,45,45,10|かいりきバサミ,ありじごく,ちからずく|
+ビブラーバ|gd,dr|50,70,50,50,50,70|ふゆう,,|
+フライゴン|gd,dr|80,100,80,80,80,100|ふゆう,,|
+サボネア|gr|50,85,40,85,40,35|すながくれ,,ちょすい|
+ノクタス|gr,da|70,115,60,115,60,55|すながくれ,,ちょすい|
+チルット|no,fl|45,40,60,40,75,50|しぜんかいふく,,ノーてんき|
+チルタリス|dr,fl|75,70,90,70,105,80|しぜんかいふく,,ノーてんき|
+ザングース|no|73,115,60,60,60,90|めんえき,,どくぼうそう|
+ハブネーク|po|73,100,60,100,60,65|だっぴ,,すりぬけ|
+ルナトーン|ro,ps|90,55,65,95,85,70|ふゆう,,|
+ソルロック|ro,ps|90,95,85,55,65,70|ふゆう,,|
+ドジョッチ|wa,gd|50,48,43,46,41,60|どんかん,きけんよち,うるおいボディ|
+ナマズン|wa,gd|110,78,73,76,71,60|どんかん,きけんよち,うるおいボディ|
+ヘイガニ|wa|43,80,65,50,35,35|かいりきバサミ,シェルアーマー,てきおうりょく|
+シザリガー|wa,da|63,120,85,90,55,55|かいりきバサミ,シェルアーマー,てきおうりょく|
+ヤジロン|gd,ps|40,40,55,40,70,55|ふゆう,,|
+ネンドール|gd,ps|60,70,105,70,120,75|ふゆう,,|
+リリーラ|ro,gr|66,41,77,61,87,23|きゅうばん,,よびみず|
+ユレイドル|ro,gr|86,81,97,81,107,43|きゅうばん,,よびみず|
+アノプス|ro,bu|45,95,50,40,50,75|カブトアーマー,,すいすい|
+アーマルド|ro,bu|75,125,100,70,80,45|カブトアーマー,,すいすい|
+ヒンバス|wa|20,15,20,10,55,80|すいすい,どんかん,てきおうりょく|
+ミロカロス|wa|95,60,79,100,125,81|ふしぎなうろこ,かちき,メロメロボディ|ねっとう,れいとうビーム,エナジーボール,きあいだま
+ポワルン|no|70,70,70,70,70,70|てんきや,,|
+カクレオン|no|60,90,70,60,120,40|へんしょく,,へんげんじざい|
+カゲボウズ|gh|44,75,35,63,33,45|ふみん,おみとおし,のろわれボディ|
+ジュペッタ|gh|64,115,65,83,63,65|ふみん,おみとおし,のろわれボディ|
+ヨマワル|gh|20,40,90,30,90,25|ふゆう,,おみとおし|
+サマヨール|gh|40,70,130,60,130,25|プレッシャー,,おみとおし|
+トロピウス|gr,fl|99,68,83,72,87,51|ようりょくそ,サンパワー,しゅうかく|
+チリーン|ps|75,50,80,95,90,65|ふゆう,,|
+アブソル|da|65,130,60,75,60,75|プレッシャー,きょううん,せいぎのこころ|
+ソーナノ|ps|95,23,48,23,48,23|かげふみ,,テレパシー|
+ユキワラシ|ic|50,50,50,50,50,50|せいしんりょく,アイスボディ,ムラっけ|
+オニゴーリ|ic|80,80,80,80,80,80|せいしんりょく,アイスボディ,ムラっけ|
+タマザラシ|ic,wa|70,40,50,55,50,25|あついしぼう,アイスボディ,どんかん|
+トドグラー|ic,wa|90,60,70,75,70,45|あついしぼう,アイスボディ,どんかん|
+トドゼルガ|ic,wa|110,80,90,95,90,65|あついしぼう,アイスボディ,どんかん|
+パールル|wa|35,64,85,74,55,32|シェルアーマー,,びびり|
+ハンテール|wa|55,104,105,94,75,52|すいすい,,みずのベール|
+サクラビス|wa|55,84,105,114,75,52|すいすい,,うるおいボディ|
+ジーランス|wa,ro|100,90,130,45,65,55|すいすい,いしあたま,がんじょう|
+ラブカス|wa|43,30,55,40,65,97|すいすい,,うるおいボディ|
+タツベイ|dr|45,75,60,40,30,50|いしあたま,,ちからずく|
+コモルー|dr|65,95,100,60,50,50|いしあたま,,ぼうじん|
+ボーマンダ|dr,fl|95,135,80,110,80,100|いかく,,じしんかじょう|ドラゴンクロー,じしん,ブレイブバード,ほのおのパンチ
+ダンバル|st,ps|40,55,80,35,60,30|クリアボディ,,ライトメタル|
+メタング|st,ps|60,75,100,55,80,50|クリアボディ,,ライトメタル|
+メタグロス|st,ps|80,135,130,95,90,70|クリアボディ,,ライトメタル|コメットパンチ,しねんのずつき,じしん,かみなりパンチ
+レジロック|ro|80,100,200,50,100,50|クリアボディ,,がんじょう|
+レジアイス|ic|80,50,100,100,200,50|クリアボディ,,アイスボディ|
+レジスチル|st|80,75,150,75,150,50|クリアボディ,,ライトメタル|
+ラティアス|dr,ps|80,80,90,110,130,110|ふゆう,,|りゅうせいぐん,サイコキネシス,シャドーボール,きあいだま
+ラティオス|dr,ps|80,90,80,130,110,110|ふゆう,,|りゅうせいぐん,サイコキネシス,シャドーボール,ラスターカノン
+カイオーガ|wa|100,100,90,150,140,90|あめふらし,,|しおふき,かみなり,れいとうビーム,ハイドロポンプ
+グラードン|gd|100,150,140,100,90,90|ひでり,,|じしん,ストーンエッジ,ほのおのパンチ,アイアンテール
+レックウザ|dr,fl|105,150,90,150,90,95|エアロック,,|げきりん,ドラゴンクロー,じしん,ブレイブバード
+ジラーチ|st,ps|100,100,100,100,100,100|てんのめぐみ,,|
+デオキシス(ノーマル)|ps|50,150,50,150,50,150|プレッシャー,,|サイコブースト,きあいだま,シャドーボール,れいとうビーム
+デオキシス(アタック)|ps|50,180,20,180,20,150|プレッシャー,,|
+デオキシス(ディフェンス)|ps|50,70,160,70,160,90|プレッシャー,,|
+デオキシス(スピード)|ps|50,95,90,95,90,180|プレッシャー,,|
+ナエトル|gr|55,68,64,45,55,31|しんりょく,,シェルアーマー|
+ハヤシガメ|gr|75,89,85,55,65,36|しんりょく,,シェルアーマー|
+ドダイトス|gr,gd|95,109,105,75,85,56|しんりょく,,シェルアーマー|ウッドハンマー,じしん,ストーンエッジ,アイアンヘッド
+ヒコザル|fi|44,58,44,58,44,61|もうか,,てつのこぶし|
+モウカザル|fi,fg|64,78,52,78,52,81|もうか,,てつのこぶし|
+ゴウカザル|fi,fg|76,104,71,104,71,108|もうか,,てつのこぶし|フレアドライブ,インファイト,ストーンエッジ,かみなりパンチ
+ポッチャマ|wa|53,51,53,61,56,40|げきりゅう,,かちき|
+ポッタイシ|wa|64,66,68,81,76,50|げきりゅう,,かちき|
+エンペルト|wa,st|84,86,88,111,101,60|げきりゅう,,かちき|ハイドロポンプ,ラスターカノン,れいとうビーム,きあいだま
+ムックル|no,fl|40,55,30,30,30,60|するどいめ,,すてみ|
+ムクバード|no,fl|55,75,50,40,40,80|いかく,,すてみ|
+ムクホーク|no,fl|85,120,70,50,60,100|いかく,,すてみ|
+ビッパ|no|59,45,40,35,40,31|たんじゅん,てんねん,ムラっけ|
+ビーダル|no,wa|79,85,60,55,60,71|たんじゅん,てんねん,ムラっけ|
+コロボーシ|bu|37,25,41,25,41,25|だっぴ,,にげあし|
+コロトック|bu|77,85,51,55,51,65|むしのしらせ,,テクニシャン|
+コリンク|el|45,65,34,40,34,45|とうそうしん,いかく,こんじょう|
+ルクシオ|el|60,85,49,60,49,60|とうそうしん,いかく,こんじょう|
+レントラー|el|80,120,79,95,79,70|とうそうしん,いかく,こんじょう|
+スボミー|gr,po|40,30,35,50,70,55|しぜんかいふく,どくのトゲ,リーフガード|
+ロズレイド|gr,po|60,70,65,125,105,90|しぜんかいふく,どくのトゲ,テクニシャン|
+ズガイドス|ro|67,125,40,30,30,58|かたやぶり,,ちからずく|
+ラムパルド|ro|97,165,60,65,50,58|かたやぶり,,ちからずく|
+タテトプス|ro,st|30,42,118,42,88,30|がんじょう,,ぼうおん|
+トリデプス|ro,st|60,52,168,47,138,30|がんじょう,,ぼうおん|
+ミノムッチ|bu|40,29,45,29,45,36|だっぴ,,ぼうじん|
+ミノマダム|bu,gr|60,59,85,79,105,36|きけんよち,,ぼうじん|
+ミノマダム(すなち)|bu,gd|60,79,105,59,85,36|きけんよち,,ぼうじん|
+ミノマダム(ゴミ)|bu,st|60,69,95,69,95,36|きけんよち,,ぼうじん|
+ガーメイル|bu,fl|70,94,50,94,50,66|むしのしらせ,,いろめがね|
+ミツハニー|bu,fl|30,30,42,30,42,70|みつあつめ,,はりきり|
+ビークイン|bu,fl|70,80,102,80,102,40|プレッシャー,,きんちょうかん|
+パチリス|el|60,45,70,45,90,95|にげあし,ものひろい,ちくでん|
+ブイゼル|wa|55,65,35,60,30,85|すいすい,,みずのベール|
+フローゼル|wa|85,105,55,85,50,115|すいすい,,みずのベール|
+チェリンボ|gr|45,35,45,62,53,35|ようりょくそ,,|
+チェリム|gr|70,60,70,87,78,85|フラワーギフト,,|
+カラナクシ|wa|76,48,48,57,62,34|ねんちゃく,よびみず,すなのちから|
+トリトドン|wa,gd|111,83,68,92,82,39|ねんちゃく,よびみず,すなのちから|
+エテボース|no|75,100,66,60,66,115|テクニシャン,ものひろい,スキルリンク|
+フワンテ|gh,fl|90,50,34,60,44,70|ゆうばく,かるわざ,ねつぼうそう|
+フワライド|gh,fl|150,80,44,90,54,80|ゆうばく,かるわざ,ねつぼうそう|
+ミミロル|no|55,66,44,44,56,85|にげあし,ぶきよう,じゅうなん|
+ミミロップ|no|65,76,84,54,96,105|メロメロボディ,ぶきよう,じゅうなん|
+ムウマージ|gh|60,60,60,105,105,105|ふゆう,,|
+ドンカラス|da,fl|100,125,52,105,52,71|ふみん,きょううん,じしんかじょう|
+ニャルマー|no|49,55,42,42,37,85|じゅうなん,マイペース,するどいめ|
+ブニャット|no|71,82,64,64,59,112|あついしぼう,マイペース,まけんき|
+リーシャン|ps|45,30,50,65,50,45|ふゆう,,|
+スカンプー|po,da|63,63,47,41,41,74|あくしゅう,ゆうばく,するどいめ|
+スカタンク|po,da|103,93,67,71,61,84|あくしゅう,ゆうばく,するどいめ|
+ドーミラー|st,ps|57,24,86,24,86,23|ふゆう,たいねつ,ヘヴィメタル|
+ドータクン|st,ps|67,89,116,79,116,33|ふゆう,たいねつ,ヘヴィメタル|ジャイロボール,しねんのずつき,じしん,ストーンエッジ
+ウソハチ|ro|50,80,95,10,45,10|がんじょう,いしあたま,びびり|
+マネネ|ps,fa|20,25,45,70,90,60|ぼうおん,フィルター,テクニシャン|
+ピンプク|no|100,5,5,15,65,30|しぜんかいふく,てんのめぐみ,フレンドガード|
+ペラップ|no,fl|76,65,45,92,42,91|するどいめ,ちどりあし,はとむね|
+ミカルゲ|gh,da|50,92,108,92,108,35|プレッシャー,,すりぬけ|
+フカマル|dr,gd|58,70,45,40,45,42|すながくれ,,さめはだ|
+ガバイト|dr,gd|68,90,65,50,55,82|すながくれ,,さめはだ|
+ガブリアス|dr,gd|108,130,95,80,85,102|すながくれ,,さめはだ|じしん,げきりん,ストーンエッジ,アイアンヘッド
+ゴンベ|no|135,85,40,40,85,5|ものひろい,あついしぼう,くいしんぼう|
+リオル|fg|40,70,40,35,40,60|ふくつのこころ,せいしんりょく,いたずらごころ|
+ルカリオ|fg,st|70,110,70,115,70,90|ふくつのこころ,せいしんりょく,せいぎのこころ|インファイト,コメットパンチ,ラスターカノン,きあいだま
+ヒポポタス|gd|68,72,78,38,42,32|すなおこし,,すなのちから|
+カバルドン|gd|108,112,118,68,72,47|すなおこし,,すなのちから|
+スコルピ|po,bu|40,50,90,30,55,65|カブトアーマー,スナイパー,するどいめ|
+ドラピオン|po,da|70,90,110,60,75,95|カブトアーマー,スナイパー,するどいめ|
+グレッグル|po,fg|48,61,40,61,40,50|きけんよち,かんそうはだ,どくしゅ|
+ドクロッグ|po,fg|83,106,65,86,65,85|きけんよち,かんそうはだ,どくしゅ|
+マスキッパ|gr|74,100,72,90,72,46|ふゆう,,|
+ケイコウオ|wa|49,49,56,49,61,66|すいすい,よびみず,みずのベール|
+ネオラント|wa|69,69,76,69,86,91|すいすい,よびみず,みずのベール|
+タマンタ|wa,fl|45,20,50,60,120,50|すいすい,ちょすい,みずのベール|
+ユキカブリ|gr,ic|60,62,50,62,60,40|ゆきふらし,,ぼうおん|
+ユキノオー|gr,ic|90,92,75,92,85,60|ゆきふらし,,ぼうおん|ウッドハンマー,ふぶき,つららおとし,きあいだま
+マニューラ|da,ic|70,120,65,45,85,125|プレッシャー,,わるいてぐせ|
+ジバコイル|el,st|70,70,115,130,90,60|じりょく,がんじょう,アナライズ|
+ベロベルト|no|110,85,95,80,95,50|マイペース,どんかん,ノーてんき|
+ドサイドン|gd,ro|115,140,130,55,55,40|ひらいしん,ハードロック,すてみ|じしん,ストーンエッジ,ばかぢから,ほのおのパンチ
+モジャンボ|gr|100,100,125,110,50,50|ようりょくそ,リーフガード,さいせいりょく|
+エレキブル|el|75,123,67,95,85,95|でんきエンジン,,やるき|ワイルドボルト,かみなりパンチ,インファイト,ほのおのパンチ
+ブーバーン|fi|75,95,67,125,95,83|ほのおのからだ,,やるき|オーバーヒート,きあいだま,かみなりパンチ,シャドーボール
+トゲキッス|fa,fl|85,50,95,120,115,80|はりきり,てんのめぐみ,きょううん|エアスラッシュ,マジカルシャイン,きあいだま,ふぶき
+メガヤンマ|bu,fl|86,76,86,116,56,95|かそく,いろめがね,おみとおし|
+リーフィア|gr|65,110,130,60,65,95|リーフガード,,ようりょくそ|リーフブレード,ウッドホーン,シザークロス,つばめがえし
+グレイシア|ic|65,60,110,130,95,65|ゆきがくれ,,アイスボディ|ふぶき,れいとうビーム,シャドーボール,きあいだま
+グライオン|gd,fl|75,95,125,45,75,95|かいりきバサミ,すながくれ,ポイズンヒール|
+マンムー|ic,gd|110,130,80,70,60,80|どんかん,ゆきがくれ,あついしぼう|つららおとし,じしん,ストーンエッジ,アイススピナー
+ポリゴンZ|no|85,80,70,135,75,90|てきおうりょく,ダウンロード,アナライズ|ハイパーボイス,10まんボルト,れいとうビーム,シャドーボール
+エルレイド|ps,fg|68,125,65,65,115,80|ふくつのこころ,きれあじ,せいぎのこころ|インファイト,しねんのずつき,リーフブレード,ストーンエッジ
+ダイノーズ|ro,st|60,55,145,75,150,40|がんじょう,じりょく,すなのちから|
+ヨノワール|gh|45,100,135,65,135,45|プレッシャー,,おみとおし|
+ユキメノコ|ic,gh|70,80,70,80,70,110|ゆきがくれ,,のろわれボディ|
+ロトム|el,gh|50,50,77,95,77,91|ふゆう,,|
+ヒートロトム|el,fi|50,65,107,105,107,86|ふゆう,,|オーバーヒート,10まんボルト,ボルトチェンジ,シャドーボール
+ウォッシュロトム|el,wa|50,65,107,105,107,86|ふゆう,,|ハイドロポンプ,10まんボルト,ボルトチェンジ,シャドーボール
+フロストロトム|el,ic|50,65,107,105,107,86|ふゆう,,|
+スピンロトム|el,fl|50,65,107,105,107,86|ふゆう,,|
+カットロトム|el,gr|50,65,107,105,107,86|ふゆう,,|
+ユクシー|ps|75,75,130,75,130,95|ふゆう,,|
+エムリット|ps|80,105,105,105,105,80|ふゆう,,|
+アグノム|ps|75,125,70,125,70,115|ふゆう,,|
+ディアルガ|st,dr|100,120,120,150,100,90|プレッシャー,,テレパシー|ラスターカノン,りゅうせいぐん,だいちのちから,きあいだま
+ディアルガ(オリジン)|st,dr|100,100,120,150,120,90|プレッシャー,,テレパシー|
+パルキア|wa,dr|90,120,100,150,120,100|プレッシャー,,テレパシー|ハイドロポンプ,りゅうせいぐん,ふぶき,かみなり
+パルキア(オリジン)|wa,dr|90,100,100,150,120,120|プレッシャー,,テレパシー|
+ヒードラン|fi,st|91,90,106,130,106,77|もらいび,,ほのおのからだ|マグマストーム,ラスターカノン,だいちのちから,きあいだま
+レジギガス|no|110,160,110,80,110,100|スロースタート,,|ギガインパクト,ばかぢから,アイアンヘッド,ほのおのパンチ
+ギラティナ(アナザー)|gh,dr|150,100,120,100,120,90|プレッシャー,,テレパシー|ゴーストダイブ,りゅうせいぐん,ドラゴンテール,シャドークロー
+ギラティナ(オリジン)|gh,dr|150,120,100,120,100,90|ふゆう,,|
+クレセリア|ps|120,70,110,75,120,85|ふゆう,,|
+フィオネ|wa|80,80,80,80,80,80|うるおいボディ,,|
+マナフィ|wa|100,100,100,100,100,100|うるおいボディ,,|
+ダークライ|da|70,90,90,135,90,125|ナイトメア,,|あくのはどう,ヘドロばくだん,きあいだま,サイコキネシス
+シェイミ|gr|100,100,100,100,100,100|しぜんかいふく,,|
+シェイミ(スカイ)|gr,fl|100,103,75,120,75,127|てんのめぐみ,,|
+アルセウス|no|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(むし)|bu|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(あく)|da|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(ドラゴン)|dr|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(でんき)|el|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(フェアリー)|fa|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(かくとう)|fg|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(ほのお)|fi|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(ひこう)|fl|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(ゴースト)|gh|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(くさ)|gr|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(じめん)|gd|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(はくばじょうのすがた)|ic|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(どく)|po|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(エスパー)|ps|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(いわ)|ro|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(はがね)|st|120,120,120,120,120,120|マルチタイプ,,|
+アルセウス(みず)|wa|120,120,120,120,120,120|マルチタイプ,,|
+ビクティニ|ps,fi|100,100,100,100,100,100|しょうりのほし,,|
+ツタージャ|gr|45,45,55,45,55,63|しんりょく,,あまのじゃく|
+ジャノビー|gr|60,60,75,60,75,83|しんりょく,,あまのじゃく|
+ジャローダ|gr|75,75,95,75,95,113|しんりょく,,あまのじゃく|リーフストーム,ドラゴンテール,エナジーボール,アイアンテール
+ポカブ|fi|65,63,45,45,45,45|もうか,,あついしぼう|
+チャオブー|fi,fg|90,93,55,70,55,55|もうか,,あついしぼう|
+エンブオー|fi,fg|110,123,65,100,65,65|もうか,,すてみ|フレアドライブ,インファイト,ストーンエッジ,とびひざげり
+ミジュマル|wa|55,55,45,63,45,45|げきりゅう,,シェルアーマー|
+フタチマル|wa|75,75,60,83,60,60|げきりゅう,,シェルアーマー|
+ダイケンキ|wa|95,100,85,108,70,70|げきりゅう,,シェルアーマー|
+ダイケンキ(ヒスイ)|wa,da|90,108,80,100,65,85|げきりゅう,,きれあじ|
+ミネズミ|no|45,55,39,35,39,42|にげあし,するどいめ,アナライズ|
+ミルホッグ|no|60,85,69,60,69,77|はっこう,するどいめ,アナライズ|
+ヨーテリー|no|45,60,45,25,45,55|やるき,ものひろい,にげあし|
+ハーデリア|no|65,80,65,35,65,60|いかく,すなかき,きもったま|
+ムーランド|no|85,110,90,45,90,80|いかく,すなかき,きもったま|
+チョロネコ|da|41,50,37,50,37,66|じゅうなん,かるわざ,いたずらごころ|
+レパルダス|da|64,88,50,88,50,106|じゅうなん,かるわざ,いたずらごころ|
+ヤナップ|gr|50,53,48,53,48,64|くいしんぼう,,しんりょく|
+ヤナッキー|gr|75,98,63,98,63,101|くいしんぼう,,しんりょく|
+バオップ|fi|50,53,48,53,48,64|くいしんぼう,,もうか|
+バオッキー|fi|75,98,63,98,63,101|くいしんぼう,,もうか|
+ヒヤップ|wa|50,53,48,53,48,64|くいしんぼう,,げきりゅう|
+ヒヤッキー|wa|75,98,63,98,63,101|くいしんぼう,,げきりゅう|
+ムンナ|ps|76,25,45,67,55,24|よちむ,シンクロ,テレパシー|
+ムシャーナ|ps|116,55,85,107,95,29|よちむ,シンクロ,テレパシー|
+マメパト|no,fl|50,55,50,36,30,43|はとむね,きょううん,とうそうしん|
+ハトーボー|no,fl|62,77,62,50,42,65|はとむね,きょううん,とうそうしん|
+ケンホロウ|no,fl|80,115,80,65,55,93|はとむね,きょううん,とうそうしん|
+シママ|el|45,60,32,50,32,76|ひらいしん,でんきエンジン,そうしょく|
+ゼブライカ|el|75,100,63,80,63,116|ひらいしん,でんきエンジン,そうしょく|
+ダンゴロ|ro|55,75,85,25,25,15|がんじょう,くだけるよろい,すなのちから|
+ガントル|ro|70,105,105,50,40,20|がんじょう,くだけるよろい,すなのちから|
+ギガイアス|ro|85,135,130,60,80,25|がんじょう,すなおこし,すなのちから|
+コロモリ|ps,fl|65,45,43,55,43,72|てんねん,ぶきよう,たんじゅん|
+ココロモリ|ps,fl|67,57,55,77,55,114|てんねん,ぶきよう,たんじゅん|
+モグリュー|gd|60,85,40,30,45,68|すなかき,すなのちから,かたやぶり|
+ドリュウズ|gd,st|110,135,60,50,65,88|すなかき,すなのちから,かたやぶり|じしん,アイアンヘッド,ストーンエッジ,かみくだく
+タブンネ|no|103,60,86,60,86,50|いやしのこころ,さいせいりょく,ぶきよう|
+ドッコラー|fg|75,80,55,25,35,35|こんじょう,ちからずく,てつのこぶし|
+ドテッコツ|fg|85,105,85,40,50,40|こんじょう,ちからずく,てつのこぶし|
+ローブシン|fg|105,140,95,55,65,45|こんじょう,ちからずく,てつのこぶし|ドレインパンチ,ストーンエッジ,ばかぢから,ボディプレス
+オタマロ|wa|50,50,40,50,40,64|すいすい,うるおいボディ,ちょすい|
+ガマガル|wa,gd|75,65,55,65,55,69|すいすい,うるおいボディ,ちょすい|
+ガマゲロゲ|wa,gd|105,95,75,85,75,74|すいすい,どくしゅ,ちょすい|
+ナゲキ|fg|120,100,85,30,85,45|こんじょう,せいしんりょく,かたやぶり|
+ダゲキ|fg|75,125,75,30,75,85|がんじょう,せいしんりょく,かたやぶり|
+クルミル|bu,gr|45,53,70,40,60,42|むしのしらせ,ようりょくそ,ぼうじん|
+クルマユ|bu,gr|55,63,90,50,80,42|リーフガード,ようりょくそ,ぼうじん|
+ハハコモリ|bu,gr|75,103,80,70,80,92|むしのしらせ,ようりょくそ,ぼうじん|
+フシデ|bu,po|30,45,59,30,39,57|どくのトゲ,むしのしらせ,かそく|
+ホイーガ|bu,po|40,55,99,40,79,47|どくのトゲ,むしのしらせ,かそく|
+ペンドラー|bu,po|60,100,89,55,69,112|どくのトゲ,むしのしらせ,かそく|
+モンメン|gr,fa|40,27,60,37,50,66|いたずらごころ,すりぬけ,ようりょくそ|
+エルフーン|gr,fa|60,67,85,77,75,116|いたずらごころ,すりぬけ,ようりょくそ|
+チュリネ|gr|45,35,50,70,50,30|ようりょくそ,マイペース,リーフガード|
+ドレディア|gr|70,60,75,110,75,90|ようりょくそ,マイペース,リーフガード|
+ドレディア(ヒスイ)|gr,fg|70,105,75,50,75,105|ようりょくそ,はりきり,リーフガード|
+バスラオ|wa|70,92,65,80,55,98|すてみ,てきおうりょく,かたやぶり|
+メグロコ|gd,da|50,72,35,35,35,65|いかく,じしんかじょう,いかりのつぼ|
+ワルビル|gd,da|60,82,45,45,45,74|いかく,じしんかじょう,いかりのつぼ|
+ワルビアル|gd,da|95,117,80,65,70,92|いかく,じしんかじょう,いかりのつぼ|
+ダルマッカ|fi|70,90,45,15,45,50|はりきり,,せいしんりょく|
+ダルマッカ(ガラル)|ic|70,90,45,15,45,50|はりきり,,せいしんりょく|
+ヒヒダルマ|fi|105,140,55,30,55,95|ちからずく,,ダルマモード|つららおとし,すてみタックル,ストーンエッジ,ばかぢから
+ヒヒダルマ(ガラル)|ic|105,140,55,30,55,95|ごりむちゅう,,ダルマモード|
+マラカッチ|gr|75,86,67,106,67,60|ちょすい,ようりょくそ,よびみず|
+イシズマイ|bu,ro|50,65,85,35,35,55|がんじょう,シェルアーマー,くだけるよろい|
+イワパレス|bu,ro|70,105,125,65,75,45|がんじょう,シェルアーマー,くだけるよろい|
+ズルッグ|da,fg|50,75,70,35,70,48|だっぴ,じしんかじょう,いかく|
+ズルズキン|da,fg|65,90,115,45,115,58|だっぴ,じしんかじょう,いかく|かみくだく,とびひざげり,ストーンエッジ,ばかぢから
+シンボラー|ps,fl|72,58,80,103,80,97|ミラクルスキン,マジックガード,いろめがね|
+デスマス|gh|38,30,85,55,65,30|ミイラ,,|
+デスマス(ガラル)|gd,gh|38,55,85,30,65,30|さまようたましい,,|
+デスカーン|gh|58,50,145,95,105,30|ミイラ,,|
+プロトーガ|wa,ro|54,78,103,53,45,22|ハードロック,がんじょう,すいすい|
+アバゴーラ|wa,ro|74,108,133,83,65,32|ハードロック,がんじょう,すいすい|
+アーケン|ro,fl|55,112,45,74,45,70|よわき,,|
+アーケオス|ro,fl|75,140,65,112,65,110|よわき,,|
+ヤブクロン|po|50,50,62,40,62,65|あくしゅう,ねんちゃく,ゆうばく|
+ダストダス|po|80,95,82,60,82,75|あくしゅう,くだけるよろい,ゆうばく|
+ゾロア|da|40,65,40,80,40,65|イリュージョン,,|
+ゾロア(ヒスイ)|no,gh|35,60,40,85,40,70|イリュージョン,,|
+ゾロアーク|da|60,105,60,120,60,105|イリュージョン,,|あくのはどう,ヘドロばくだん,かえんほうしゃ,きあいだま
+ゾロアーク(ヒスイ)|no,gh|55,100,60,125,60,110|イリュージョン,,|
+チラーミィ|no|55,50,40,40,40,75|メロメロボディ,テクニシャン,スキルリンク|
+チラチーノ|no|75,95,60,65,60,115|メロメロボディ,テクニシャン,スキルリンク|
+ゴチム|ps|45,30,50,55,65,45|おみとおし,かちき,かげふみ|
+ゴチミル|ps|60,45,70,75,85,55|おみとおし,かちき,かげふみ|
+ゴチルゼル|ps|70,55,95,95,110,65|おみとおし,かちき,かげふみ|
+ユニラン|ps|45,30,40,105,50,20|ぼうじん,マジックガード,さいせいりょく|
+ダブラン|ps|65,40,50,125,60,30|ぼうじん,マジックガード,さいせいりょく|
+ランクルス|ps|110,65,75,125,85,30|ぼうじん,マジックガード,さいせいりょく|サイコキネシス,シャドーボール,きあいだま,ギガドレイン
+コアルヒー|wa,fl|62,44,50,44,50,55|するどいめ,はとむね,うるおいボディ|
+スワンナ|wa,fl|75,87,63,87,63,98|するどいめ,はとむね,うるおいボディ|
+バニプッチ|ic|36,50,50,65,60,44|アイスボディ,ゆきがくれ,くだけるよろい|
+バニリッチ|ic|51,65,65,80,75,59|アイスボディ,ゆきがくれ,くだけるよろい|
+バイバニラ|ic|71,95,85,110,95,79|アイスボディ,ゆきふらし,くだけるよろい|
+シキジカ|no,gr|60,60,50,40,50,75|ようりょくそ,そうしょく,てんのめぐみ|
+メブキジカ|no,gr|80,100,70,60,70,95|ようりょくそ,そうしょく,てんのめぐみ|
+エモンガ|el,fl|55,75,60,75,60,103|せいでんき,,でんきエンジン|
+カブルモ|bu|50,75,45,40,45,60|むしのしらせ,だっぴ,ノーガード|
+シュバルゴ|bu,st|70,135,105,60,105,20|むしのしらせ,シェルアーマー,ぼうじん|
+タマゲタケ|gr,po|69,55,45,55,55,15|ほうし,,さいせいりょく|
+モロバレル|gr,po|114,85,70,85,80,30|ほうし,,さいせいりょく|ギガドレイン,ヘドロばくだん,タネマシンガン,きあいだま
+プルリル|wa,gh|55,40,50,65,85,40|ちょすい,のろわれボディ,しめりけ|
+ブルンゲル|wa,gh|100,60,70,85,105,60|ちょすい,のろわれボディ,しめりけ|
+ママンボウ|wa|165,75,80,40,45,65|いやしのこころ,うるおいボディ,さいせいりょく|
+バチュル|bu,el|50,47,50,57,50,65|ふくがん,きんちょうかん,むしのしらせ|
+デンチュラ|bu,el|70,77,60,97,60,108|ふくがん,きんちょうかん,むしのしらせ|
+テッシード|gr,st|44,50,91,24,86,10|てつのトゲ,,|
+ナットレイ|gr,st|74,94,131,54,116,20|てつのトゲ,,きけんよち|ジャイロボール,パワーウィップ,ふいうち,ドレインパンチ
+ギアル|st|40,55,70,45,60,30|プラス,マイナス,クリアボディ|
+ギギアル|st|60,80,95,70,85,50|プラス,マイナス,クリアボディ|
+ギギギアル|st|60,100,115,70,85,90|プラス,マイナス,クリアボディ|
+シビシラス|el|35,55,40,45,40,60|ふゆう,,|
+シビビール|el|65,85,70,75,70,40|ふゆう,,|
+シビルドン|el|85,115,80,105,80,50|ふゆう,,|
+リグレー|ps|55,55,55,85,55,30|テレパシー,シンクロ,アナライズ|
+オーベム|ps|75,75,75,125,95,40|テレパシー,シンクロ,アナライズ|
+ヒトモシ|gh,fi|50,30,55,65,55,20|もらいび,ほのおのからだ,すりぬけ|
+ランプラー|gh,fi|60,40,60,95,60,55|もらいび,ほのおのからだ,すりぬけ|
+シャンデラ|gh,fi|60,55,90,145,90,80|もらいび,ほのおのからだ,すりぬけ|シャドーボール,オーバーヒート,エナジーボール,きあいだま
+キバゴ|dr|46,87,60,30,40,57|とうそうしん,かたやぶり,きんちょうかん|
+オノンド|dr|66,117,70,40,50,67|とうそうしん,かたやぶり,きんちょうかん|
+オノノクス|dr|76,147,90,60,70,97|とうそうしん,かたやぶり,きんちょうかん|
+クマシュン|ic|55,70,40,60,40,40|ゆきがくれ,ゆきかき,びびり|
+ツンベアー|ic|95,130,80,70,80,50|ゆきがくれ,ゆきかき,すいすい|
+フリージオ|ic|80,50,50,95,135,105|ふゆう,,|
+チョボマキ|bu|50,40,85,40,65,25|うるおいボディ,シェルアーマー,ぼうじん|
+アギルダー|bu|80,70,40,100,60,145|うるおいボディ,ねんちゃく,かるわざ|
+マッギョ|gd,el|109,66,84,81,99,32|せいでんき,じゅうなん,すながくれ|
+マッギョ(ガラル)|gd,st|109,81,99,66,84,32|ぎたい,,|
+コジョフー|fg|45,85,50,55,50,65|せいしんりょく,さいせいりょく,すてみ|
+コジョンド|fg|65,125,60,95,60,105|せいしんりょく,さいせいりょく,すてみ|
+クリムガン|dr|77,120,90,60,90,48|さめはだ,ちからずく,かたやぶり|
+ゴビット|gd,gh|59,74,50,35,50,35|てつのこぶし,ぶきよう,ノーガード|
+ゴルーグ|gd,gh|89,124,80,55,80,55|てつのこぶし,ぶきよう,ノーガード|
+コマタナ|da,st|45,85,70,40,40,60|まけんき,せいしんりょく,プレッシャー|
+キリキザン|da,st|65,125,100,60,70,70|まけんき,せいしんりょく,プレッシャー|
+バッフロン|no|95,110,95,40,95,55|すてみ,そうしょく,ぼうおん|
+ワシボン|no,fl|70,83,50,37,50,60|するどいめ,ちからずく,はりきり|
+ウォーグル|no,fl|100,123,75,57,75,80|するどいめ,ちからずく,まけんき|ブレイブバード,すてみタックル,ばかぢから,ふいうち
+ウォーグル(ヒスイ)|ps,fl|110,83,70,112,70,65|するどいめ,ちからずく,いろめがね|
+バルチャイ|da,fl|70,55,75,45,65,60|はとむね,ぼうじん,くだけるよろい|
+バルジーナ|da,fl|110,65,105,55,95,80|はとむね,ぼうじん,くだけるよろい|
+クイタラン|fi|85,97,66,105,66,65|くいしんぼう,もらいび,しろいけむり|
+アイアント|bu,st|58,109,112,48,48,109|むしのしらせ,はりきり,なまけ|
+モノズ|da,dr|52,65,50,45,50,38|はりきり,,|
+ジヘッド|da,dr|72,85,70,65,70,58|はりきり,,|
+サザンドラ|da,dr|92,105,90,125,90,98|ふゆう,,|あくのはどう,りゅうせいぐん,だいもんじ,きあいだま
+メラルバ|bu,fi|55,85,55,50,55,60|ほのおのからだ,,むしのしらせ|
+ウルガモス|bu,fi|85,60,65,135,105,100|ほのおのからだ,,むしのしらせ|むしのさざめき,かえんほうしゃ,ギガドレイン,サイコキネシス
+コバルオン|st,fg|91,90,129,90,72,108|せいぎのこころ,,|
+テラキオン|ro,fg|91,129,90,72,90,108|せいぎのこころ,,|
+ビリジオン|gr,fg|91,90,72,90,129,108|せいぎのこころ,,|
+トルネロス|fl|79,115,70,125,80,111|いたずらごころ,,まけんき|
+トルネロス(れいじゅう)|fl|79,100,80,110,90,121|さいせいりょく,,|ぼうふう,きあいだま,ヘドロウェーブ,エアスラッシュ
+ボルトロス|el,fl|79,115,70,125,80,111|いたずらごころ,,まけんき|
+ボルトロス(れいじゅう)|el,fl|79,105,70,145,80,101|ちくでん,,|10まんボルト,ヘドロウェーブ,きあいだま,エナジーボール
+レシラム|dr,fi|100,120,100,150,120,90|ターボブレイズ,,|
+ゼクロム|dr,el|100,150,120,120,100,90|テラボルテージ,,|
+ランドロス|gd,fl|89,125,90,115,80,101|すなのちから,,ちからずく|
+ランドロス(れいじゅう)|gd,fl|89,145,90,105,80,91|いかく,,|じしん,ストーンエッジ,ばかぢから,とんぼがえり
+キュレム|dr,ic|125,130,90,130,90,95|プレッシャー,,|
+キュレム(ブラック)|dr,ic|125,170,100,120,90,95|テラボルテージ,,|
+キュレム(ホワイト)|dr,ic|125,120,90,170,100,95|ターボブレイズ,,|
+ケルディオ|wa,fg|91,72,90,129,90,108|せいぎのこころ,,|
+ケルディオ(かくご)|wa,fg|91,72,90,129,90,108|せいぎのこころ,,|
+メロエッタ|no,ps|100,77,77,128,128,90|てんのめぐみ,,|
+ゲノセクト|bu,st|71,120,95,120,95,99|ダウンロード,,|
+ハリマロン|gr|56,61,65,48,45,38|しんりょく,,ぼうだん|
+ハリボーグ|gr|61,78,95,56,58,57|しんりょく,,ぼうだん|
+ブリガロン|gr,fg|88,107,122,74,75,64|しんりょく,,ぼうだん|ウッドハンマー,インファイト,ストーンエッジ,ふいうち
+フォッコ|fi|40,45,40,62,60,60|もうか,,マジシャン|
+テールナー|fi|59,59,58,90,70,73|もうか,,マジシャン|
+マフォクシー|fi,ps|75,69,72,114,100,104|もうか,,マジシャン|だいもんじ,サイコキネシス,シャドーボール,きあいだま
+ケロマツ|wa|41,56,40,62,44,71|げきりゅう,,へんげんじざい|
+ゲコガシラ|wa|54,63,52,83,56,97|げきりゅう,,へんげんじざい|
+ゲッコウガ|wa,da|72,95,67,103,71,122|げきりゅう,,へんげんじざい|ハイドロポンプ,あくのはどう,れいとうビーム,ヘドロばくだん
+ゲッコウガ(きずなへんげ)|wa,da|72,95,67,103,71,122|きずなへんげ,,|
+ホルビー|no|38,36,38,32,36,57|ものひろい,ほおぶくろ,ちからもち|
+ホルード|no,gd|85,56,77,50,77,78|ものひろい,ほおぶくろ,ちからもち|
+ヤヤコマ|no,fl|45,50,43,40,38,62|はとむね,,はやてのつばさ|
+ヒノヤコマ|fi,fl|62,73,55,56,52,84|ほのおのからだ,,はやてのつばさ|
+ファイアロー|fi,fl|78,81,71,74,69,126|ほのおのからだ,,はやてのつばさ|
+コフキムシ|bu|38,35,40,27,25,35|りんぷん,ふくがん,フレンドガード|
+コフーライ|bu|45,22,60,27,30,29|だっぴ,,フレンドガード|
+ビビヨン|bu,fl|80,52,50,90,50,89|りんぷん,ふくがん,フレンドガード|
+シシコ|fi,no|62,50,58,73,54,72|とうそうしん,きんちょうかん,じしんかじょう|
+カエンジシ|fi,no|86,68,72,109,66,106|とうそうしん,きんちょうかん,じしんかじょう|
+フラベベ|fa|44,38,39,61,79,42|フラワーベール,,きょうせい|
+フラエッテ|fa|54,45,47,75,98,52|フラワーベール,,きょうせい|
+フラエッテ(えいえんのはな)|fa|74,65,67,125,128,92|フラワーベール,,きょうせい|
+フラージェス|fa|78,65,68,112,154,75|フラワーベール,,きょうせい|
+メェークル|gr|66,65,48,62,57,52|そうしょく,,くさのけがわ|
+ゴーゴート|gr|123,100,62,97,81,68|そうしょく,,くさのけがわ|
+ヤンチャム|fg|67,82,62,46,48,43|てつのこぶし,かたやぶり,きもったま|
+ゴロンダ|fg,da|95,124,78,69,71,58|てつのこぶし,かたやぶり,きもったま|
+トリミアン|no|75,80,60,65,90,102|ファーコート,,|
+ニャスパー|ps|62,48,54,63,60,68|するどいめ,すりぬけ,マイペース|
+ニャオニクス|ps|74,48,76,83,81,104|するどいめ,すりぬけ,いたずらごころ|
+ニャオニクス(メス)|ps|74,48,76,83,81,104|するどいめ,すりぬけ,かちき|
+ヒトツキ|st,gh|45,80,100,35,37,28|ノーガード,,|
+ニダンギル|st,gh|59,110,150,45,49,35|ノーガード,,|
+ギルガルド|st,gh|60,50,140,50,140,60|バトルスイッチ,,|
+シュシュプ|fa|78,52,60,63,65,23|いやしのこころ,,アロマベール|
+フレフワン|fa|101,72,72,99,89,29|いやしのこころ,,アロマベール|
+ペロッパフ|fa|62,48,66,59,57,49|スイートベール,,かるわざ|
+ペロリーム|fa|82,80,86,85,75,72|スイートベール,,かるわざ|
+マーイーカ|da,ps|53,54,53,37,46,45|あまのじゃく,きゅうばん,すりぬけ|
+カラマネロ|da,ps|86,92,88,68,75,73|あまのじゃく,きゅうばん,すりぬけ|
+カメテテ|ro,wa|42,52,67,39,56,50|かたいツメ,スナイパー,わるいてぐせ|
+ガメノデス|ro,wa|72,105,115,54,86,68|かたいツメ,スナイパー,わるいてぐせ|
+クズモー|po,wa|50,60,60,60,60,30|どくのトゲ,どくしゅ,てきおうりょく|
+ドラミドロ|po,dr|65,75,90,97,123,44|どくのトゲ,どくしゅ,てきおうりょく|
+ウデッポウ|wa|50,53,62,58,63,44|メガランチャー,,|
+ブロスター|wa|71,73,88,120,89,59|メガランチャー,,|
+エリキテル|el,no|44,38,33,61,43,70|かんそうはだ,すながくれ,サンパワー|
+エレザード|el,no|62,55,52,109,94,109|かんそうはだ,すながくれ,サンパワー|
+チゴラス|ro,dr|58,89,77,45,45,48|がんじょうあご,,がんじょう|
+ガチゴラス|ro,dr|82,121,119,69,59,71|がんじょうあご,,いしあたま|
+アマルス|ro,ic|77,59,50,67,63,46|フリーズスキン,,ゆきふらし|
+アマルルガ|ro,ic|123,77,72,99,92,58|フリーズスキン,,ゆきふらし|
+ニンフィア|fa|95,65,65,110,130,60|メロメロボディ,,フェアリースキン|ハイパーボイス,ムーンフォース,シャドーボール,エナジーボール
+ルチャブル|fg,fl|78,92,75,74,63,118|じゅうなん,かるわざ,かたやぶり|
+デデンネ|el,fa|67,58,57,81,67,101|ほおぶくろ,ものひろい,プラス|
+メレシー|ro,fa|50,50,150,50,150,50|クリアボディ,,がんじょう|
+ヌメラ|dr|45,50,35,55,75,40|そうしょく,うるおいボディ,ぬめぬめ|
+ヌメイル|dr|68,75,53,83,113,60|そうしょく,うるおいボディ,ぬめぬめ|
+ヌメイル(ヒスイ)|st,dr|58,75,83,83,113,40|そうしょく,シェルアーマー,ぬめぬめ|
+ヌメルゴン|dr|90,100,70,110,150,80|そうしょく,うるおいボディ,ぬめぬめ|
+ヌメルゴン(ヒスイ)|st,dr|80,100,100,110,150,60|そうしょく,シェルアーマー,ぬめぬめ|
+クレッフィ|st,fa|57,80,91,80,87,75|いたずらごころ,,マジシャン|
+ボクレー|gh,gr|43,70,48,50,60,38|しぜんかいふく,おみとおし,しゅうかく|
+オーロット|gh,gr|85,110,76,65,82,56|しぜんかいふく,おみとおし,しゅうかく|
+バケッチャ|gh,gr|49,66,70,44,55,51|ものひろい,おみとおし,ふみん|
+バケッチャ(ちいさいサイズ)|gh,gr|44,66,70,44,55,56|ものひろい,おみとおし,ふみん|
+バケッチャ(おおきいサイズ)|gh,gr|54,66,70,44,55,46|ものひろい,おみとおし,ふみん|
+バケッチャ(とくだいサイズ)|gh,gr|59,66,70,44,55,41|ものひろい,おみとおし,ふみん|
+パンプジン|gh,gr|65,90,122,58,75,84|ものひろい,おみとおし,ふみん|
+パンプジン(ちいさいサイズ)|gh,gr|55,85,122,58,75,99|ものひろい,おみとおし,ふみん|
+パンプジン(おおきいサイズ)|gh,gr|75,95,122,58,75,69|ものひろい,おみとおし,ふみん|
+パンプジン(とくだいサイズ)|gh,gr|85,100,122,58,75,54|ものひろい,おみとおし,ふみん|
+カチコール|ic|55,69,85,32,35,28|マイペース,アイスボディ,がんじょう|
+クレベース|ic|95,117,184,44,46,28|マイペース,アイスボディ,がんじょう|
+クレベース(ヒスイ)|ic,ro|95,127,184,34,36,38|がんじょうあご,アイスボディ,がんじょう|
+オンバット|fl,dr|40,30,35,45,40,55|おみとおし,すりぬけ,テレパシー|
+オンバーン|fl,dr|85,70,80,97,80,123|おみとおし,すりぬけ,テレパシー|
+ゼルネアス|fa|126,131,95,131,98,99|フェアリーオーラ,,|
+イベルタル|da,fl|126,131,95,131,98,99|ダークオーラ,,|
+ジガルデ|dr,gd|108,100,121,81,95,95|オーラブレイク,,|
+ジガルデ(10%)|dr,gd|54,100,71,61,85,115|オーラブレイク,,|
+ディアンシー|ro,fa|50,100,150,100,150,50|クリアボディ,,|
+フーパ|ps,gh|80,110,60,150,130,70|マジシャン,,|
+フーパ(ときはなたれし)|ps,da|80,160,60,170,130,80|マジシャン,,|
+ボルケニオン|fi,wa|80,110,120,130,90,70|ちょすい,,|
+モクロー|gr,fl|68,55,55,50,50,42|しんりょく,,えんかく|
+フクスロー|gr,fl|78,75,75,70,70,52|しんりょく,,えんかく|
+ジュナイパー|gr,gh|78,107,75,100,100,70|しんりょく,,えんかく|リーフブレード,ゴーストダイブ,ブレイブバード,とんぼがえり
+ジュナイパー(ヒスイ)|gr,fg|88,112,80,95,95,60|しんりょく,,きもったま|
+ニャビー|fi|45,65,40,60,40,70|もうか,,いかく|
+ニャヒート|fi|65,85,50,80,50,90|もうか,,いかく|
+ガオガエン|fi,da|95,115,90,80,90,60|もうか,,いかく|フレアドライブ,DDラリアット,とんぼがえり,はたきおとす
+アシマリ|wa|50,54,54,66,56,40|げきりゅう,,うるおいボイス|
+オシャマリ|wa|60,69,69,91,81,50|げきりゅう,,うるおいボイス|
+アシレーヌ|wa,fa|80,74,74,126,116,60|げきりゅう,,うるおいボイス|ハイドロポンプ,ムーンフォース,きあいだま,れいとうビーム
+ツツケラ|no,fl|35,75,30,30,30,65|するどいめ,スキルリンク,ものひろい|
+ケララッパ|no,fl|55,85,50,40,50,75|するどいめ,スキルリンク,ものひろい|
+ドデカバシ|no,fl|80,120,75,75,75,60|するどいめ,スキルリンク,ちからずく|
+ヤングース|no|48,70,30,30,30,45|はりこみ,がんじょうあご,てきおうりょく|
+デカグース|no|88,110,60,55,60,45|はりこみ,がんじょうあご,てきおうりょく|
+アゴジムシ|bu|47,62,45,55,45,46|むしのしらせ,,|
+デンヂムシ|bu,el|57,82,95,55,75,36|バッテリー,,|
+クワガノン|bu,el|77,70,90,145,75,43|ふゆう,,|
+マケンカニ|fg|47,82,57,42,47,63|かいりきバサミ,てつのこぶし,いかりのつぼ|
+ケケンカニ|fg,ic|97,132,77,62,67,43|かいりきバサミ,てつのこぶし,いかりのつぼ|
+オドリドリ|fi,fl|75,70,70,98,70,93|おどりこ,,|
+オドリドリ(ぱちぱち)|el,fl|75,70,70,98,70,93|おどりこ,,|
+オドリドリ(ふらふら)|ps,fl|75,70,70,98,70,93|おどりこ,,|
+オドリドリ(まいまい)|gh,fl|75,70,70,98,70,93|おどりこ,,|
+アブリー|bu,fa|40,45,40,55,40,84|みつあつめ,りんぷん,スイートベール|
+アブリボン|bu,fa|60,55,60,95,70,124|みつあつめ,りんぷん,スイートベール|
+イワンコ|ro|45,65,40,30,40,60|するどいめ,やるき,ふくつのこころ|
+イワンコ(たそがれ)|ro|45,65,40,30,40,60|マイペース,,|
+ルガルガン(まひる)|ro|75,115,65,55,65,112|するどいめ,すなかき,ふくつのこころ|ストーンエッジ,じしん,アクアジェット,アイアンヘッド
+ルガルガン(まよなか)|ro|85,115,75,55,75,82|するどいめ,やるき,ノーガード|
+ルガルガン(たそがれ)|ro|75,117,65,55,65,110|かたいツメ,,|
+ヨワシ|wa|45,20,20,25,25,40|ぎょぐん,,|
+ヒドイデ|po,wa|50,53,62,43,52,45|ひとでなし,じゅうなん,さいせいりょく|
+ドヒドイデ|po,wa|50,63,152,53,142,35|ひとでなし,じゅうなん,さいせいりょく|ヘドロウェーブ,ねっとう,シャドーボール,きあいだま
+ドロバンコ|gd|70,100,70,45,55,45|マイペース,じきゅうりょく,せいしんりょく|
+バンバドロ|gd|100,125,100,55,85,35|マイペース,じきゅうりょく,せいしんりょく|
+シズクモ|wa,bu|38,40,52,40,72,27|すいほう,,ちょすい|
+オニシズクモ|wa,bu|68,70,92,50,132,42|すいほう,,ちょすい|
+カリキリ|gr|40,55,35,50,35,35|リーフガード,,あまのじゃく|
+ラランテス|gr|70,105,90,80,90,45|リーフガード,,あまのじゃく|
+ネマシュ|gr,fa|40,35,55,65,75,15|はっこう,ほうし,あめうけざら|
+マシェード|gr,fa|60,45,80,90,100,30|はっこう,ほうし,あめうけざら|
+ヤトウモリ|po,fi|48,44,40,71,40,77|ふしょく,,どんかん|
+エンニュート|po,fi|68,64,60,111,60,117|ふしょく,,どんかん|
+ヌイコグマ|no,fg|70,75,50,45,50,50|もふもふ,ぶきよう,メロメロボディ|
+キテルグマ|no,fg|120,125,80,55,60,60|もふもふ,ぶきよう,きんちょうかん|
+アマカジ|gr|42,30,38,30,38,32|リーフガード,どんかん,スイートベール|
+アママイコ|gr|52,40,48,40,48,62|リーフガード,どんかん,スイートベール|
+アマージョ|gr|72,120,98,50,98,72|リーフガード,じょおうのいげん,スイートベール|
+キュワワー|fa|51,52,90,82,110,100|フラワーベール,ヒーリングシフト,しぜんかいふく|
+ヤレユータン|no,ps|90,60,80,90,110,60|せいしんりょく,テレパシー,きょうせい|
+ナゲツケサル|fg|100,120,90,40,60,80|レシーバー,,まけんき|
+コソクムシ|bu,wa|25,35,40,20,30,80|にげごし,,|
+グソクムシャ|bu,wa|75,125,140,60,90,40|ききかいひ,,|
+スナバァ|gh,gd|55,55,80,70,45,15|みずがため,,すながくれ|
+シロデスナ|gh,gd|85,75,110,100,75,35|みずがため,,すながくれ|
+ナマコブシ|wa|55,60,130,30,130,5|とびだすなかみ,,てんねん|
+タイプ:ヌル|no|95,95,95,95,95,59|カブトアーマー,,|
+シルヴァディ|no|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(むし)|bu|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(あく)|da|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(ドラゴン)|dr|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(でんき)|el|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(フェアリー)|fa|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(かくとう)|fg|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(ほのお)|fi|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(ひこう)|fl|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(ゴースト)|gh|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(くさ)|gr|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(じめん)|gd|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(はくばじょうのすがた)|ic|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(どく)|po|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(エスパー)|ps|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(いわ)|ro|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(はがね)|st|95,95,95,95,95,95|ＡＲシステム,,|
+シルヴァディ(みず)|wa|95,95,95,95,95,95|ＡＲシステム,,|
+メテノ|ro,fl|60,100,60,100,60,120|リミットシールド,,|
+ネッコアラ|no|65,115,65,75,95,65|ぜったいねむり,,|
+バクガメス|fi,dr|60,78,135,91,85,36|シェルアーマー,,|
+トゲデマル|el,st|65,98,63,40,73,96|てつのトゲ,ひらいしん,がんじょう|
+ミミッキュ|gh,fa|55,90,80,50,105,96|ばけのかわ,,|じゃれつく,シャドークロー,ゴーストダイブ,ウッドハンマー
+ハギギシリ|wa,ps|68,105,70,70,70,92|ビビッドボディ,がんじょうあご,ミラクルスキン|
+ジジーロン|no,dr|78,60,85,135,91,36|ぎゃくじょう,そうしょく,ノーてんき|
+ダダリン|gh,gr|70,131,100,86,90,40|はがねつかい,,|
+ジャラコ|dr|45,55,65,45,45,45|ぼうだん,ぼうおん,ぼうじん|
+ジャランゴ|dr,fg|55,75,90,65,70,65|ぼうだん,ぼうおん,ぼうじん|
+ジャラランガ|dr,fg|75,110,125,100,105,85|ぼうだん,ぼうおん,ぼうじん|
+カプ・コケコ|el,fa|70,115,85,95,75,130|エレキメイカー,,テレパシー|ワイルドボルト,ムーンフォース,10まんボルト,きあいだま
+カプ・テテフ|ps,fa|70,85,75,130,115,95|サイコメイカー,,テレパシー|サイコキネシス,ムーンフォース,シャドーボール,きあいだま
+カプ・ブルル|gr,fa|70,130,115,85,95,75|グラスメイカー,,テレパシー|ウッドハンマー,じゃれつく,ばかぢから,いわなだれ
+カプ・レヒレ|wa,fa|70,75,115,95,130,85|ミストメイカー,,テレパシー|ハイドロポンプ,ムーンフォース,ねっとう,きあいだま
+コスモッグ|ps|43,29,31,29,31,37|てんねん,,|
+コスモウム|ps|43,29,131,29,131,37|がんじょう,,|
+ソルガレオ|ps,st|137,137,107,113,89,97|メタルプロテクト,,|
+ルナアーラ|ps,gh|137,113,89,137,107,97|ファントムガード,,|
+ウツロイド|ro,po|109,53,47,127,131,103|ビーストブースト,,|
+マッシブーン|bu,fg|107,139,139,53,53,79|ビーストブースト,,|
+フェローチェ|bu,fg|71,137,37,137,37,151|ビーストブースト,,|
+デンジュモク|el|83,89,71,173,71,83|ビーストブースト,,|
+テッカグヤ|st,fl|97,101,103,107,101,61|ビーストブースト,,|
+カミツルギ|gr,st|59,181,131,59,31,109|ビーストブースト,,|
+アクジキング|da,dr|223,101,53,97,53,43|ビーストブースト,,|
+ネクロズマ|ps|97,107,101,127,89,79|プリズムアーマー,,|
+ネクロズマ(たそがれのたてがみ)|ps,st|97,157,127,113,109,77|プリズムアーマー,,|
+ネクロズマ(あかつきのつばさ)|ps,gh|97,113,109,157,127,77|プリズムアーマー,,|
+マギアナ|st,fa|80,95,115,130,115,65|ソウルハート,,|
+マーシャドー|fg,gh|90,125,80,90,90,125|テクニシャン,,|
+ベベノム|po|67,73,67,73,67,73|ビーストブースト,,|
+アーゴヨン|po,dr|73,73,73,127,73,121|ビーストブースト,,|
+ツンデツンデ|ro,st|61,131,211,53,101,13|ビーストブースト,,|
+ズガドーン|fi,gh|53,127,53,151,79,107|ビーストブースト,,|
+ゼラオラ|el|88,112,75,102,80,143|ちくでん,,|
+メルタン|st|46,65,65,55,35,34|じりょく,,|
+メルメタル|st|135,143,143,80,65,34|てつのこぶし,,|
+サルノリ|gr|50,65,50,40,40,65|しんりょく,,グラスメイカー|
+バチンキー|gr|70,85,70,55,60,80|しんりょく,,グラスメイカー|
+ゴリランダー|gr|100,125,90,60,70,85|しんりょく,,グラスメイカー|
+ヒバニー|fi|50,71,40,40,40,69|もうか,,リベロ|
+ラビフット|fi|65,86,60,55,60,94|もうか,,リベロ|
+エースバーン|fi|80,116,75,65,75,119|もうか,,リベロ|
+メッソン|wa|50,40,40,70,40,70|げきりゅう,,スナイパー|
+ジメレオン|wa|65,60,55,95,55,90|げきりゅう,,スナイパー|
+インテレオン|wa|70,85,65,125,65,120|げきりゅう,,スナイパー|
+ホシガリス|no|70,55,55,35,35,25|ほおぶくろ,,くいしんぼう|
+ヨクバリス|no|120,95,95,55,75,20|ほおぶくろ,,くいしんぼう|
+ココガラ|fl|38,47,35,33,35,57|するどいめ,きんちょうかん,はとむね|
+アオガラス|fl|68,67,55,43,55,77|するどいめ,きんちょうかん,はとむね|
+アーマーガア|fl,st|98,87,105,53,85,67|プレッシャー,きんちょうかん,ミラーアーマー|ブレイブバード,ボディプレス,ダブルウイング,とんぼがえり
+サッチムシ|bu|25,20,20,25,45,45|むしのしらせ,ふくがん,テレパシー|
+レドームシ|bu,ps|50,35,80,50,90,30|むしのしらせ,ふくがん,テレパシー|
+イオルブ|bu,ps|60,45,110,80,120,90|むしのしらせ,おみとおし,テレパシー|
+クスネ|da|40,28,28,47,52,50|にげあし,かるわざ,はりこみ|
+フォクスライ|da|70,58,58,87,92,90|にげあし,かるわざ,はりこみ|
+ヒメンカ|gr|40,40,60,40,60,10|わたげ,さいせいりょく,ほうし|
+ワタシラガ|gr|60,50,90,80,120,60|わたげ,さいせいりょく,ほうし|
+ウールー|no|42,40,55,40,45,48|もふもふ,にげあし,ぼうだん|
+バイウールー|no|72,80,100,60,90,88|もふもふ,ふくつのこころ,ぼうだん|
+カムカメ|wa|50,64,50,38,38,44|がんじょうあご,シェルアーマー,すいすい|
+カジリガメ|wa,ro|90,115,90,48,68,74|がんじょうあご,シェルアーマー,すいすい|
+ワンパチ|el|59,45,50,40,50,26|たまひろい,,びびり|
+パルスワン|el|69,90,60,90,60,121|がんじょうあご,,かちき|
+タンドン|ro|30,40,50,40,50,30|じょうききかん,たいねつ,もらいび|
+トロッゴン|ro,fi|80,60,90,60,70,50|じょうききかん,ほのおのからだ,もらいび|
+セキタンザン|ro,fi|110,80,120,80,90,30|じょうききかん,ほのおのからだ,もらいび|
+カジッチュ|gr,dr|40,40,80,40,40,20|じゅくせい,くいしんぼう,ぼうだん|
+アップリュー|gr,dr|70,110,80,95,60,70|じゅくせい,くいしんぼう,はりきり|
+タルップル|gr,dr|110,85,80,100,80,30|じゅくせい,くいしんぼう,あついしぼう|
+スナヘビ|gd|52,57,75,35,50,46|すなはき,だっぴ,すながくれ|
+サダイジャ|gd|72,107,125,65,70,71|すなはき,だっぴ,すながくれ|
+ウッウ|fl,wa|70,85,55,85,95,85|うのミサイル,,|
+サシカマス|wa|41,63,40,40,30,66|すいすい,,スクリューおびれ|
+カマスジョー|wa|61,123,60,60,50,136|すいすい,,スクリューおびれ|
+エレズン|el,po|40,38,35,54,35,40|びびり,せいでんき,ぶきよう|
+ストリンダー(ハイ)|el,po|75,98,70,114,70,75|パンクロック,プラス,テクニシャン|
+ストリンダー(ロー)|el,po|75,98,70,114,70,75|パンクロック,マイナス,テクニシャン|
+ヤクデ|fi,bu|50,65,45,50,50,45|もらいび,しろいけむり,ほのおのからだ|
+マルヤクデ|fi,bu|100,115,65,90,90,65|もらいび,しろいけむり,ほのおのからだ|
+タタッコ|fg|50,68,60,50,50,32|じゅうなん,,テクニシャン|
+オトスパス|fg|80,118,90,70,80,42|じゅうなん,,テクニシャン|
+ヤバチャ|gh|40,45,45,74,54,50|くだけるよろい,,のろわれボディ|
+ポットデス|gh|60,65,65,134,114,70|くだけるよろい,,のろわれボディ|
+ミブリム|ps|42,30,45,56,53,39|いやしのこころ,きけんよち,マジックミラー|
+テブリム|ps|57,40,65,86,73,49|いやしのこころ,きけんよち,マジックミラー|
+ブリムオン|ps,fa|57,90,95,136,103,29|いやしのこころ,きけんよち,マジックミラー|
+ベロバー|da,fa|45,45,30,55,40,50|いたずらごころ,おみとおし,わるいてぐせ|
+ギモー|da,fa|65,60,45,75,55,70|いたずらごころ,おみとおし,わるいてぐせ|
+オーロンゲ|da,fa|95,120,65,95,75,60|いたずらごころ,おみとおし,わるいてぐせ|じゃれつく,イカサマ,はたきおとす,ふいうち
+タチフサグマ|da,no|93,90,101,60,81,95|すてみ,こんじょう,まけんき|
+ニャイキング|st|70,110,100,50,60,50|カブトアーマー,かたいツメ,はがねのせいしん|
+サニゴーン|gh|60,95,50,145,130,30|くだけるよろい,,ほろびのボディ|
+ネギガナイト|fg|62,135,95,68,82,65|ふくつのこころ,,きもったま|
+バリコオル|ic,ps|80,85,75,110,100,70|ちどりあし,バリアフリー,アイスボディ|
+デスバーン|gd,gh|58,95,145,50,105,30|さまようたましい,,|
+マホミル|fa|45,40,40,50,61,34|スイートベール,,アロマベール|
+マホイップ|fa|65,60,75,110,121,64|スイートベール,,アロマベール|
+タイレーツ|fg|65,100,100,70,60,75|カブトアーマー,,まけんき|
+バチンウニ|el|48,101,95,91,85,15|ひらいしん,,エレキメイカー|
+ユキハミ|ic,bu|30,25,35,45,30,20|りんぷん,,こおりのりんぷん|
+モスノウ|ic,bu|70,65,60,125,90,65|りんぷん,,こおりのりんぷん|
+イシヘンジン|ro|100,125,135,20,20,70|パワースポット,,|
+コオリッポ|ic|75,80,110,65,90,50|アイスフェイス,,|
+イエッサン|ps,no|60,65,55,105,95,95|せいしんりょく,シンクロ,サイコメイカー|
+イエッサン(メス)|ps,no|70,55,65,95,105,85|マイペース,シンクロ,サイコメイカー|
+モルペコ|el,da|58,95,58,70,58,97|はらぺこスイッチ,,|
+ゾウドウ|st|72,80,49,40,49,40|ちからずく,,ヘヴィメタル|
+ダイオウドウ|st|122,130,69,80,69,30|ちからずく,,ヘヴィメタル|
+パッチラゴン|el,dr|90,100,90,80,70,75|ちくでん,はりきり,すなかき|
+パッチルドン|el,ic|90,100,90,90,80,55|ちくでん,せいでんき,ゆきかき|
+ウオノラゴン|wa,dr|90,90,100,70,80,75|ちょすい,がんじょうあご,すなかき|
+ウオチルドン|wa,ic|90,90,100,80,90,55|ちょすい,アイスボディ,ゆきかき|
+ジュラルドン|st,dr|70,95,115,120,50,85|ライトメタル,ヘヴィメタル,すじがねいり|
+ドラメシヤ|dr,gh|28,60,30,40,30,82|クリアボディ,すりぬけ,のろわれボディ|
+ドロンチ|dr,gh|68,80,50,60,50,102|クリアボディ,すりぬけ,のろわれボディ|
+ドラパルト|dr,gh|88,120,75,100,75,142|クリアボディ,すりぬけ,のろわれボディ|ドラゴンアロー,ゴーストダイブ,ほのおのパンチ,ふいうち
+ザシアン|fa|92,120,115,80,115,138|ふとうのけん,,|
+ザマゼンタ|fg|92,120,115,80,115,138|ふくつのたて,,|
+ムゲンダイナ|po,dr|140,85,95,145,95,130|プレッシャー,,|ヘドロウェーブ,りゅうせいぐん,かえんほうしゃ,きあいだま
+ムゲンダイナ(ムゲンダイマックス)|po,dr|255,115,250,125,250,130|プレッシャー,,|
+ダクマ|fg|60,90,60,53,50,72|せいしんりょく,,|
+ウーラオス(いちげき)|fg,da|100,130,100,63,60,97|ふかしのこぶし,,|あんこくきょうだ,インファイト,とんぼがえり,アクアジェット
+ウーラオス(れんげき)|fg,wa|100,130,100,63,60,97|ふかしのこぶし,,|すいりゅうれんだ,インファイト,とんぼがえり,アクアジェット
+ザルード|da,gr|105,120,105,70,95,105|リーフガード,,|
+レジエレキ|el|80,100,50,100,50,200|トランジスタ,,|
+レジドラゴ|dr|200,100,50,100,50,80|りゅうのあぎと,,|
+ブリザポス|ic|100,145,130,65,110,30|しろのいななき,,|
+レイスポス|gh|100,65,60,145,80,130|くろのいななき,,|
+バドレックス|ps,gr|100,80,80,80,80,80|きんちょうかん,,|
+バドレックス(はくばじょうのすがた)|ps,ic|100,165,150,85,130,50|じんばいったい,,|
+バドレックス(こくばじょうのすがた)|ps,gh|100,85,80,165,100,150|じんばいったい,,|
+アヤシシ|no,ps|103,105,72,105,75,65|いかく,おみとおし,そうしょく|
+バサギリ|bu,ro|70,135,95,45,70,85|むしのしらせ,ちからずく,きれあじ|
+ガチグマ|gd,no|130,140,105,45,80,50|こんじょう,ぼうだん,きんちょうかん|ギガインパクト,じしん,ばかぢから,ふいうち
+ガチグマ(アカツキ)|gd,no|113,70,120,135,65,52|しんがん,,|
+イダイトウ|wa,gh|120,112,65,80,75,78|すいすい,てきおうりょく,かたやぶり|
+イダイトウ(メス)|wa,gh|120,92,65,100,75,78|すいすい,てきおうりょく,かたやぶり|
+オオニューラ|fg,po|80,130,60,40,80,120|プレッシャー,かるわざ,どくしゅ|
+ハリーマン|da,po|85,115,95,65,65,85|どくのトゲ,すいすい,いかく|
+ラブトロス|fa,fl|74,115,70,135,80,106|メロメロボディ,,あまのじゃく|
+ラブトロス(れいじゅう)|fa,fl|74,115,110,135,100,46|ぼうじん,,|
+ニャオハ|gr|40,61,54,45,45,65|しんりょく,,へんげんじざい|
+ニャローテ|gr|61,80,63,60,63,83|しんりょく,,へんげんじざい|
+マスカーニャ|gr,da|76,110,70,81,70,123|しんりょく,,へんげんじざい|リーフブレード,ふいうち,とんぼがえり,ドレインパンチ
+ホゲータ|fi|67,45,59,63,40,36|もうか,,てんねん|
+アチゲータ|fi|81,55,78,90,58,49|もうか,,てんねん|
+ラウドボーン|fi,gh|104,75,100,110,75,66|もうか,,てんねん|フレアドライブ,シャドーボール,ふんか,ヘドロばくだん
+クワッス|wa|55,65,45,50,45,50|げきりゅう,,じしんかじょう|
+ウェルカモ|wa|70,85,65,65,60,65|げきりゅう,,じしんかじょう|
+ウェーニバル|wa,fg|85,120,80,85,75,85|げきりゅう,,じしんかじょう|アクアブレイク,インファイト,アクアジェット,ストーンエッジ
+グルトン|no|54,45,40,35,45,35|アロマベール,くいしんぼう,あついしぼう|
+パフュートン|no|110,100,75,59,80,65|とれないにおい,くいしんぼう,あついしぼう|
+パフュートン(メス)|no|115,90,70,59,90,65|アロマベール,くいしんぼう,あついしぼう|
+タマンチュラ|bu|35,41,45,29,40,20|ふみん,,はりこみ|
+ワナイダー|bu|60,79,92,52,86,35|ふみん,,はりこみ|
+マメバッタ|bu|33,46,40,21,25,45|むしのしらせ,,いろめがね|
+エクスレッグ|bu,da|71,102,78,52,55,92|むしのしらせ,,いろめがね|
+パモ|el|45,50,20,40,25,60|せいでんき,しぜんかいふく,てつのこぶし|
+パモット|el,fg|60,75,40,50,40,85|ちくでん,しぜんかいふく,てつのこぶし|
+パーモット|el,fg|70,115,70,70,60,105|ちくでん,しぜんかいふく,てつのこぶし|
+ワッカネズミ|no|50,50,45,40,45,75|にげあし,ものひろい,マイペース|
+イッカネズミ|no|74,75,70,65,75,111|フレンドガード,ほおぶくろ,テクニシャン|
+パピモッチ|fa|37,55,70,30,55,65|マイペース,,ぶきよう|
+バウッツェル|fa|57,80,115,50,80,95|こんがりボディ,,アロマベール|
+ミニーブ|gr,no|41,35,45,58,51,30|はやおき,,しゅうかく|
+オリーニョ|gr,no|52,53,60,78,78,33|はやおき,,しゅうかく|
+オリーヴァ|gr,no|78,69,90,125,109,39|こぼれダネ,,しゅうかく|
+イキリンコ|no,fl|82,96,51,45,51,92|いかく,はりきり,こんじょう|
+イキリンコ(ホワイト)|no,fl|82,96,51,45,51,92|いかく,はりきり,ちからずく|
+コジオ|ro|55,55,75,35,35,25|きよめのしお,がんじょう,クリアボディ|
+ジオヅム|ro|60,60,100,35,65,35|きよめのしお,がんじょう,クリアボディ|
+キョジオーン|ro|100,100,130,45,90,35|きよめのしお,がんじょう,クリアボディ|
+カルボウ|fi|40,50,40,50,40,35|もらいび,,ほのおのからだ|
+グレンアルマ|fi,ps|85,60,100,125,80,75|もらいび,,くだけるよろい|
+ソウブレイズ|fi,gh|75,125,80,60,100,85|もらいび,,くだけるよろい|
+ズピカ|el|61,31,41,59,35,45|マイペース,せいでんき,しめりけ|
+ハラバリー|el|109,64,91,103,83,45|でんきにかえる,せいでんき,しめりけ|10まんボルト,ヘドロウェーブ,シャドーボール,エナジーボール
+カイデン|el,fl|40,40,35,55,40,70|ふうりょくでんき,ちくでん,かちき|
+タイカイデン|el,fl|70,70,60,105,60,125|ふうりょくでんき,ちくでん,かちき|
+オラチフ|da|60,78,60,40,51,51|いかく,にげあし,はりこみ|
+マフィティフ|da|80,120,90,60,70,85|いかく,ばんけん,はりこみ|
+シルシュルー|po,no|40,65,35,40,35,75|かるわざ,わるいてぐせ,いたずらごころ|
+タギングル|po,no|63,95,65,80,72,110|かるわざ,どくしゅ,いたずらごころ|
+アノクサ|gr,gh|40,65,30,45,35,60|かぜのり,,すりぬけ|
+アノホラグサ|gr,gh|55,115,70,80,70,90|かぜのり,,すりぬけ|
+ノノクラゲ|gd,gr|40,40,35,50,100,70|きんしのちから,,|
+リククラゲ|gd,gr|80,70,65,80,120,100|きんしのちから,,|
+ガケガニ|ro|70,100,115,35,55,75|いかりのこうら,シェルアーマー,さいせいりょく|
+カプサイジ|gr|50,62,40,62,40,50|ようりょくそ,ふみん,ぶきよう|
+スコヴィラン|gr,fi|65,108,65,108,65,75|ようりょくそ,ふみん,ムラっけ|
+シガロコ|bu|41,50,60,31,58,30|ふくがん,,だっぴ|
+ベラカス|bu,ps|75,50,85,115,100,45|シンクロ,,テレパシー|
+ヒラヒナ|ps|30,35,30,55,30,75|きけんよち,おみとおし,かそく|
+クエスパトラ|ps|95,60,60,101,60,105|びんじょう,おみとおし,かそく|
+カヌチャン|fa,st|50,45,45,35,64,58|かたやぶり,マイペース,わるいてぐせ|
+ナカヌチャン|fa,st|65,55,55,45,82,78|かたやぶり,マイペース,わるいてぐせ|
+デカヌチャン|fa,st|85,75,77,70,105,94|かたやぶり,マイペース,わるいてぐせ|
+ウミディグダ|wa|10,55,25,35,25,95|ぬめぬめ,びびり,すながくれ|
+ウミトリオ|wa|35,100,50,50,70,120|ぬめぬめ,びびり,すながくれ|
+オトシドリ|fl,da|70,103,85,60,85,82|はとむね,するどいめ,いわはこび|
+ナミイルカ|wa|70,45,40,45,40,75|みずのベール,,|
+イルカマン(ナイーブ)|wa|100,70,72,53,62,100|マイティチェンジ,,|
+ブロロン|st,po|45,70,63,30,45,47|ぼうじん,,スロースタート|
+ブロロローム|st,po|80,119,90,54,67,90|ぼうじん,,フィルター|
+モトトカゲ|dr,no|70,95,65,85,65,121|だっぴ,,さいせいりょく|
+ミミズズ|st|70,85,145,60,55,65|どしょく,,すながくれ|
+キラーメ|ro,po|48,35,42,105,60,60|どくげしょう,,ふしょく|
+キラフロル|ro,po|83,55,90,130,81,86|どくげしょう,,ふしょく|パワージェム,ヘドロばくだん,だいちのちから,きあいだま
+ボチ|gh|50,61,60,30,55,34|ものひろい,,もふもふ|
+ハカドッグ|gh|72,101,100,50,97,68|すなかき,,もふもふ|
+カラミンゴ|fl,fg|82,115,74,75,64,90|きもったま,ちどりあし,きょうえん|
+アルクジラ|ic|108,68,45,30,40,43|あついしぼう,ゆきがくれ,ちからずく|
+ハルクジラ|ic|170,113,65,45,55,73|あついしぼう,ゆきかき,ちからずく|
+ミガルーサ|wa,ps|90,102,73,78,65,70|かたやぶり,,きれあじ|
+ヘイラッシャ|wa|150,100,115,65,65,35|てんねん,どんかん,みずのベール|ウェーブタックル,じしん,かみくだく,ストーンエッジ
+シャリタツ|dr,wa|68,50,60,120,95,82|しれいとう,,よびみず|
+シャリタツ(たれたすがた)|dr,wa|68,50,60,120,95,82|しれいとう,,よびみず|
+シャリタツ(のびたすがた)|dr,wa|68,50,60,120,95,82|しれいとう,,よびみず|
+コノヨザル|fg,gh|110,115,80,50,90,90|やるき,せいしんりょく,まけんき|
+ドオー|po,gd|130,75,60,45,100,20|どくのトゲ,ちょすい,てんねん|
+リキキリン|no,ps|120,90,70,110,70,60|はんすう,テイルアーマー,そうしょく|
+ノココッチ|no|125,100,80,85,75,55|てんのめぐみ,にげあし,びびり|
+ドドゲザン|da,st|100,135,120,60,85,50|まけんき,そうだいしょう,プレッシャー|
+イダイナキバ|gd,fg|115,131,131,53,53,87|こだいかっせい,,|
+サケブシッポ|fa,ps|115,65,99,65,115,111|こだいかっせい,,|
+アラブルタケ|gr,da|111,127,99,79,99,55|こだいかっせい,,|
+ハバタクカミ|gh,fa|55,55,55,135,135,135|こだいかっせい,,|ムーンフォース,シャドーボール,10まんボルト,きあいだま
+チヲハウハネ|bu,fg|85,135,79,85,105,81|こだいかっせい,,|
+スナノケガワ|el,gd|85,81,97,121,85,101|こだいかっせい,,|
+テツノワダチ|gd,st|90,112,120,72,70,106|クォークチャージ,,|
+テツノツツミ|ic,wa|56,80,114,124,60,136|クォークチャージ,,|ハイドロポンプ,ふぶき,ムーンフォース,エナジーボール
+テツノカイナ|fg,el|154,140,108,50,68,50|クォークチャージ,,|ドレインパンチ,ワイルドボルト,ばかぢから,アイアンヘッド
+テツノコウベ|da,fl|94,80,86,122,80,108|クォークチャージ,,|
+テツノドクガ|fi,po|80,70,60,140,110,110|クォークチャージ,,|だいもんじ,ヘドロウェーブ,サイコキネシス,きあいだま
+テツノイバラ|ro,el|100,134,110,70,84,72|クォークチャージ,,|
+セビエ|dr,ic|65,75,45,35,45,55|ねつこうかん,,アイスボディ|
+セゴール|dr,ic|90,95,66,45,65,62|ねつこうかん,,アイスボディ|
+セグレイブ|dr,ic|115,145,92,75,86,87|ねつこうかん,,アイスボディ|つららおとし,ドラゴンダイブ,じしん,ストーンエッジ
+コレクレー|gh|45,30,70,75,70,10|びびり,,|
+サーフゴー|st,gh|87,60,95,133,91,84|おうごんのからだ,,|ゴールドラッシュ,シャドーボール,ラスターカノン,きあいだま
+チオンジェン|da,gr|85,85,100,95,135,70|わざわいのおふだ,,|エナジーボール,あくのはどう,ギガドレイン,ヘドロばくだん
+パオジアン|da,ic|80,120,80,90,65,135|わざわいのつるぎ,,|つららおとし,かみくだく,ふいうち,アイススピナー
+ディンルー|da,gd|155,110,125,55,80,45|わざわいのうつわ,,|じしん,かみくだく,ストーンエッジ,ふいうち
+イーユイ|da,fi|55,80,80,135,120,100|わざわいのたま,,|オーバーヒート,あくのはどう,エナジーボール,シャドーボール
+トドロクツキ|dr,da|105,139,71,55,101,119|こだいかっせい,,|ドラゴンクロー,かみくだく,じしん,ストーンエッジ
+テツノブジン|fa,fg|74,130,90,120,60,116|クォークチャージ,,|じゃれつく,インファイト,ムーンフォース,ばかぢから
+コライドン|fg,dr|100,135,115,85,100,135|ひひいろのこどう,,|アクセルブレイク,ドラゴンクロー,フレアドライブ,ワイルドボルト
+ミライドン|el,dr|100,85,100,135,115,135|ハドロンエンジン,,|イナズマドライブ,りゅうせいぐん,ボルトチェンジ,ヘドロウェーブ
+ウネルミナモ|wa,dr|99,83,91,125,83,109|こだいかっせい,,|ハイドロポンプ,りゅうせいぐん,ラスターカノン,エナジーボール
+テツノイサハ|gr,ps|90,130,88,70,108,104|クォークチャージ,,|リーフブレード,しねんのずつき,つばめがえし,インファイト
+カミッチュ|gr,dr|80,80,110,95,80,40|かんろなミツ,くいしんぼう,ねんちゃく|
+チャデス|gr,gh|40,45,45,74,54,50|おもてなし,,たいねつ|
+ヤバソチャ|gr,gh|71,60,106,121,80,70|おもてなし,,たいねつ|
+イイネイヌ|po,fg|88,128,115,58,86,80|どくのくさり,,ばんけん|
+マシマシラ|po,ps|88,75,66,130,90,106|どくのくさり,,おみとおし|
+キチキギス|po,fa|88,91,82,70,125,99|どくのくさり,,テクニシャン|
+オーガポン(みどりのめん)|gr|80,120,84,60,96,110|まけんき,,|ウッドハンマー,ドレインパンチ,じゃれつく,ふいうち
+オーガポン(いどのめん)|gr,wa|80,120,84,60,96,110|ちょすい,,|
+オーガポン(かまどのめん)|gr,fi|80,120,84,60,96,110|かたやぶり,,|
+オーガポン(いしずえのめん)|gr,ro|80,120,84,60,96,110|がんじょう,,|
+ブリジュラス|st,dr|90,105,130,125,65,85|じきゅうりょく,がんじょう,すじがねいり|ラスターカノン,りゅうせいぐん,10まんボルト,きあいだま
+カミツオロチ|gr,dr|106,80,110,120,80,44|かんろなミツ,さいせいりょく,ねんちゃく|あくのはどう,りゅうせいぐん,ヘドロウェーブ,きあいだま
+ウガツホムラ|fi,dr|105,115,121,65,93,91|こだいかっせい,,|
+タケルライコ|el,dr|125,73,91,137,89,75|こだいかっせい,,|
+テツノイワオ|ro,ps|90,120,80,68,108,124|クォークチャージ,,|
+テツノカシラ|st,ps|90,72,100,122,108,98|クォークチャージ,,|
+テラパゴス|no|90,65,85,65,85,60|テラスチェンジ,,|
+モモワロウ|po,gh|88,88,160,88,88,88|どくくぐつ,,|
+ザシアン(けんのおう)|fa,st|92,150,115,80,115,148|ふとうのけん,,|きょじゅうざん,じゃれつく,インファイト,アイアンヘッド
+ザマゼンタ(たてのおう)|fg,st|92,120,140,80,140,128|ふくつのたて,,|きょじゅうだん,インファイト,ストーンエッジ,ばかぢから
+イルカマン(マイティ)|wa|100,160,97,106,87,100|マイティチェンジ,,|`;
+const MOVE_RAW=`すいとる|gr|S|20|-|0
+アクセルロック|ro|P|40|c|1
+ようかいえき|po|S|40|se|0
+アシッドボム|po|S|40|ve|0
+アクロバット|fl|P|55|c|0
+つばめがえし|fl|P|60|ck|0
+エアロブラスト|fl|S|100|-|0
+エアカッター|fl|S|60|ks|0
+エアスラッシュ|fl|S|75|ke|0
+みわくのボイス|fa|S|80|ue|0
+アンカーショット|st|P|80|ce|0
+げんしのちから|ro|S|60|e|0
+りんごさん|gr|S|90|e|0
+アクアカッター|wa|P|70|k|0
+アクアジェット|wa|P|40|c|1
+アクアステップ|wa|P|80|ce|0
+アクアテール|wa|P|90|c|0
+アーマーキャノン|fi|S|120|-|0
+つっぱり|fg|P|45|cm|0
+ダメおし|da|P|60|c|0
+おどろかす|gh|P|30|ce|0
+アストラルビット|gh|S|120|s|0
+こうげきしれい|bu|P|90|-|0
+はどうだん|fg|S|80|hv|0
+オーラぐるま|el|P|110|e|0
+オーロラビーム|ic|S|65|e|0
+ゆきなだれ|ic|P|60|c|-4
+かかとおとし|fg|P|120|cre|0
+どくばりセンボン|po|P|60|e|0
+たまなげ|no|P|45|vm|0
+くちばしキャノン|fl|P|120|v|-3
+ふくろだたき|da|P|30|-|0
+きょじゅうだん|st|P|100|c|0
+きょじゅうざん|st|P|100|ck|0
+ゲップ|po|S|120|-|0
+しめつける|no|P|15|c|0
+かみつく|da|P|60|cbe|0
+むねんのつるぎ|fi|P|90|ck|0
+うらみつらみ|gh|S|75|e|0
+ブラストバーン|fi|S|150|-|0
+ブレイズキック|fi|P|85|ce|0
+バーンアクセル|fi|P|80|e|0
+こがらしあらし|fl|S|100|se|0
+ふぶき|ic|S|110|se|0
+ブラッドムーン|no|S|140|-|0
+あおいほのお|fi|S|130|e|0
+ボディプレス|fg|P|80|c|0
+のしかかり|no|P|85|ce|0
+でんげきくちばし|el|P|85|c|0
+らいげき|el|P|130|ce|0
+ホネこんぼう|gd|P|65|e|0
+ホネブーメラン|gd|P|100|m|0
+ボーンラッシュ|gd|P|90|m|0
+ばくおんぱ|no|S|140|us|0
+とびはねる|fl|P|85|ce|0
+えだづき|gr|P|40|c|0
+ブレイブバード|fl|P|120|cr|0
+ワイドブレイカー|dr|P|60|cse|0
+かわらわり|fg|P|75|c|0
+しおみず|wa|S|65|-|0
+ぶんまわす|da|P|60|cs|0
+あわ|wa|S|40|se|0
+バブルこうせん|wa|S|65|e|0
+むしくい|bu|P|60|c|0
+むしのさざめき|bu|S|90|ue|0
+じならし|gd|P|60|se|0
+バレットパンチ|st|P|40|cp|1
+タネマシンガン|gr|P|75|vm|0
+しっとのほのお|fi|S|70|se|0
+もえつきる|fi|S|130|-|0
+ひけん・ちえなみ|da|P|65|cke|0
+チャージビーム|el|S|50|e|0
+おしゃべり|fl|S|65|ue|0
+ひやみず|wa|S|50|e|0
+なしくずし|no|P|70|c|0
+クロロブラスト|gr|S|150|-|0
+ともえなげ|fg|P|60|c|-6
+からではさむ|wa|P|35|c|0
+スケイルノイズ|dr|S|110|us|0
+クリアスモッグ|po|S|50|-|0
+インファイト|fg|P|120|c|0
+アクセルブレイク|fg|P|100|c|0
+ファイトアクセル|fg|P|100|e|0
+れんぞくパンチ|no|P|54|cpm|0
+ねんりき|ps|S|50|e|0
+からみつく|no|P|10|ce|0
+コアパニッシャー|dr|S|100|s|0
+ほしがる|no|P|60|c|0
+クラブハンマー|wa|P|100|c|0
+クロスチョップ|fg|P|100|c|0
+クロスポイズン|po|P|70|cke|0
+かみくだく|da|P|80|cbe|0
+ブレイククロー|no|P|75|cek|0
+にぎりつぶす|no|P|120|c|0
+いあいぎり|no|P|50|ck|0
+DDラリアット|da|P|85|c|0
+あくのはどう|da|S|80|he|0
+マジカルシャイン|fa|S|80|s|0
+ダイヤストーム|ro|P|100|se|0
+あなをほる|gd|P|80|c|0
+フェイタルクロー|po|P|80|ce|0
+チャームボイス|fa|S|40|us|0
+ほうでん|el|S|80|se|0
+ダイビング|wa|P|80|c|0
+ピヨピヨパンチ|no|P|70|cpe|0
+はめつのねがい|st|S|140|-|0
+すてみタックル|no|P|120|cr|0
+ダブルアタック|no|P|70|cm|0
+ダブルパンツァー|st|P|120|cpem|0
+にどげり|fg|P|60|cm|0
+でんこうそうげき|el|P|120|cp|0
+おうふくビンタ|no|P|45|cm|0
+りゅうせいぐん|dr|S|130|-|0
+ガリョウテンセイ|fl|P|120|c|0
+りゅうのいぶき|dr|S|60|e|0
+ドラゴンクロー|dr|P|80|ck|0
+ドラゴンアロー|dr|P|100|m|0
+ドラゴンエナジー|dr|S|150|s|0
+ドラゴンハンマー|dr|P|90|c|0
+りゅうのはどう|dr|S|85|h|0
+ドラゴンダイブ|dr|P|100|ce|0
+ドラゴンテール|dr|P|60|c|-6
+ドレインキッス|fa|S|50|c|0
+ドレインパンチ|fg|P|75|cp|0
+ゆめくい|ps|S|100|-|0
+ドリルくちばし|fl|P|80|c|0
+ドリルライナー|gd|P|80|c|0
+ドラムアタック|gr|P|80|e|0
+ダブルチョップ|dr|P|80|cm|0
+ダブルウイング|fl|P|80|cm|0
+ダイマックスほう|dr|S|100|-|0
+ばくれつパンチ|fg|P|100|cpe|0
+だいちのちから|gd|S|90|e|0
+じしん|gd|P|100|s|0
+エコーボイス|no|S|40|u|0
+ぶきみなじゅもん|ps|S|80|ue|0
+タマゴばくだん|no|P|100|v|0
+エレキボール|el|S|80|v|0
+イナズマドライブ|el|S|100|c|0
+エレクトロビーム|el|S|130|-|0
+エレキネット|el|S|55|se|0
+ひのこ|fi|S|40|e|0
+エナジーボール|gr|S|90|ve|0
+ふんか|fi|S|150|s|0
+オーラウイング|ps|S|80|e|0
+ムゲンダイビーム|dr|S|160|-|0
+ワイドフォース|ps|S|80|-|0
+だいばくはつ|no|P|250|s|0
+じんつうりき|ps|S|80|e|0
+しんそく|no|P|80|c|2
+からげんき|no|P|70|c|0
+ようせいのかぜ|fa|S|40|-|0
+ねこだまし|no|P|40|ce|3
+どげざつき|da|P|80|c|0
+みねうち|no|P|40|c|0
+フェイント|no|P|30|-|2
+だましうち|da|P|60|c|0
+とどめばり|bu|P|50|c|0
+きまぐレーザー|dr|S|80|-|0
+ほのおのまい|fi|S|80|e|0
+もえあがるいかり|da|S|90|se|0
+だいもんじ|fi|S|110|e|0
+ほのおのキバ|fi|P|65|cbe|0
+ほのおのムチ|fi|P|90|ce|0
+ほのおのちかい|fi|S|80|-|0
+ほのおのパンチ|fi|P|75|cpe|0
+ほのおのうず|fi|S|35|-|0
+であいがしら|bu|P|100|c|2
+エラがみ|wa|P|85|cb|0
+じたばた|no|P|100|c|0
+はじけるほのお|fi|S|70|-|0
+ニトロチャージ|fi|P|50|ce|0
+かえんほうしゃ|fi|S|90|e|0
+かえんぐるま|fi|P|60|ce|0
+フレアドライブ|fi|P|120|cre|0
+ラスターカノン|st|S|80|e|0
+フルールカノン|fa|S|130|-|0
+なげつける|da|P|30|-|0
+クイックターン|wa|P|60|c|0
+トリックフラワー|gr|P|70|-|0
+そらをとぶ|fl|P|90|c|0
+フライングプレス|fg|P|100|c|0
+きあいだま|fg|S|120|ve|0
+きあいパンチ|fg|P|150|cp|-3
+はっけい|fg|P|60|ce|0
+イカサマ|da|P|95|c|0
+フリーズドライ|ic|S|70|-|0
+フリーズボルト|ic|P|140|e|0
+いてつくしせん|ps|S|90|e|0
+ハードプラント|gr|S|150|-|0
+こおりのいぶき|ic|S|60|-|0
+やつあたり|no|P|102|c|0
+みだれづき|no|P|45|cm|0
+れんぞくぎり|bu|P|40|ck|0
+みだれひっかき|no|P|54|cm|0
+クロスサンダー|el|P|100|-|0
+クロスフレイム|fi|S|100|-|0
+みらいよち|ps|S|120|-|0
+ギアソーサー|st|P|100|cm|0
+ギガドレイン|gr|S|75|-|0
+ギガインパクト|no|P|150|c|0
+デカハンマー|st|P|160|-|0
+ブリザードランス|ic|P|120|s|0
+こごえるせかい|ic|S|65|se|0
+きょけんとつげき|dr|P|120|c|0
+くさむすび|gr|S|80|c|0
+くさのちかい|gr|S|80|-|0
+グラススライダー|gr|P|55|c|0
+Gのちから|gr|P|90|e|0
+ダストシュート|po|P|120|e|0
+かぜおこし|fl|S|40|-|0
+ジャイロボール|st|P|100|cv|0
+アームハンマー|fg|P|100|cp|0
+ハードプレス|st|P|100|c|0
+ずつき|no|P|70|ce|0
+アフロブレイク|no|P|120|cr|0
+ぶちかまし|gd|P|120|cp|0
+もろはのずつき|ro|P|150|cr|0
+ハートスタンプ|ps|P|60|ce|0
+ヒートスタンプ|fi|P|100|c|0
+ねっぷう|fi|S|95|se|0
+ヘビーボンバー|st|P|100|c|0
+たたりめ|gh|S|65|-|0
+めざめるパワー|no|S|60|-|0
+10まんばりき|gd|P|95|c|0
+とびひざげり|fg|P|130|cr|0
+てかげん|no|P|40|c|0
+つのでつく|no|P|65|c|0
+ウッドホーン|gr|P|75|c|0
+ぼうふう|fl|S|110|e|0
+ハイドロカノン|wa|S|150|-|0
+ハイドロポンプ|wa|S|110|-|0
+ハイドロスチーム|wa|S|80|-|0
+はかいこうせん|no|S|150|-|0
+ハイパードリル|no|P|100|c|0
+ひっさつまえば|no|P|80|cbe|0
+いじげんラッシュ|da|P|100|-|0
+いじげんホール|ps|S|80|-|0
+ハイパーボイス|no|S|90|us|0
+アイスボール|ic|P|30|cv|0
+れいとうビーム|ic|S|90|e|0
+コールドフレア|ic|S|140|e|0
+こおりのキバ|ic|P|65|cbe|0
+アイスハンマー|ic|P|100|cp|0
+れいとうパンチ|ic|P|75|cpe|0
+こおりのつぶて|ic|P|40|-|1
+アイススピナー|ic|P|80|c|0
+つららおとし|ic|P|85|e|0
+つららばり|ic|P|75|m|0
+こごえるかぜ|ic|S|55|se|0
+やきつくす|fi|S|60|s|0
+ひゃっきやこう|gh|S|65|e|0
+れんごく|fi|S|100|e|0
+まとわりつく|bu|S|20|c|0
+アイアンヘッド|st|P|80|ce|0
+アイアンテール|st|P|100|ce|0
+ツタこんぼう|gr|P|100|-|0
+くらいつく|da|P|80|cb|0
+ジェットパンチ|wa|P|60|cp|1
+さばきのつぶて|no|S|100|-|0
+とびげり|fg|P|100|cr|0
+からてチョップ|fg|P|50|c|0
+はたきおとす|da|P|65|c|0
+ドゲザン|da|P|85|ck|0
+グランドフォース|gd|P|90|s|0
+うっぷんばらし|da|P|75|c|0
+とっておき|no|P|140|c|0
+おはかまいり|gh|P|50|-|0
+ふんえん|fi|S|80|se|0
+このは|gr|P|40|-|0
+リーフブレード|gr|P|90|ck|0
+リーフストーム|gr|S|130|-|0
+グラスミキサー|gr|S|65|e|0
+きゅうけつ|bu|P|80|c|0
+したでなめる|gh|P|30|ce|0
+はめつのひかり|fa|S|140|r|0
+アクアブレイク|wa|P|85|ce|0
+けたぐり|fg|P|80|c|0
+ローキック|fg|P|65|ce|0
+ルミナコリジョン|ps|S|80|e|0
+とびかかる|bu|P|80|ce|0
+ラスターパージ|ps|S|95|e|0
+マッハパンチ|fg|P|40|cp|1
+マジカルリーフ|gr|S|60|-|0
+マジカルアクセル|fa|P|100|e|0
+マグマストーム|fi|S|100|-|0
+マグネットボム|st|P|60|v|0
+マグニチュード|gd|P|70|s|0
+ゴールドラッシュ|st|S|120|s|0
+じゃどくのくさり|po|S|100|e|0
+シャカシャカほう|gr|S|80|se|0
+メガドレイン|gr|S|40|-|0
+メガホーン|bu|P|120|c|0
+メガトンキック|no|P|120|c|0
+メガトンパンチ|no|P|80|cp|0
+メタルクロー|st|P|50|ce|0
+スターアサルト|fg|P|170|-|0
+メテオビーム|ro|S|120|-|0
+コメットパンチ|st|P|90|cpe|0
+パワフルエッジ|ro|P|95|ck|0
+ビックリヘッド|fi|S|150|sr|0
+ミラーショット|st|S|65|e|0
+ミストボール|ps|S|95|ve|0
+ミストバースト|fa|S|100|s|0
+ムーンフォース|fa|S|95|e|0
+シャドーレイ|gh|S|100|-|0
+キラースピン|po|P|30|cse|0
+ひょうざんおろし|ic|P|120|e|0
+どろばくだん|gd|S|65|ve|0
+だくりゅう|wa|S|90|se|0
+マッドショット|gd|S|55|e|0
+どろかけ|gd|S|20|e|0
+マルチアタック|no|P|120|c|0
+マジカルフレイム|fi|S|75|e|0
+しんぴのちから|ps|S|70|e|0
+しぜんのめぐみ|no|P|80|-|0
+ニードルアーム|gr|P|60|ce|0
+ナイトバースト|da|S|90|e|0
+つじぎり|da|P|70|ck|0
+むにきすひかり|dr|S|100|s|0
+ポイズンアクセル|po|P|100|e|0
+ほっぺすりすり|el|P|20|ce|0
+デスウイング|fl|S|80|-|0
+オクタンほう|wa|S|65|ve|0
+あやしいかぜ|gh|S|60|e|0
+いっちょうあがり|dr|P|80|-|0
+こんげんのはどう|wa|S|110|hs|0
+げきりん|dr|P|120|c|0
+オーバードライブ|el|S|80|us|0
+オーバーヒート|fi|S|130|-|0
+パラボラチャージ|el|S|65|s|0
+しっぺがえし|da|P|50|c|0
+ネコにこばん|no|P|40|-|0
+つつく|fl|P|35|c|0
+はなふぶき|gr|P|90|s|0
+はなびらのまい|gr|S|120|c|0
+ゴーストダイブ|gh|P|90|c|0
+フォトンゲイザー|ps|S|100|-|0
+ミサイルばり|bu|P|75|m|0
+プラズマフィスト|el|P|100|cp|0
+じゃれつく|fa|P|90|ce|0
+ついばむ|fl|P|60|c|0
+どくどくのキバ|po|P|50|cbe|0
+どくづき|po|P|80|ce|0
+どくばり|po|P|15|e|0
+ポイズンテール|po|P|50|ce|0
+かふんだんご|bu|S|90|v|0
+ポルターガイスト|gh|P|110|-|0
+ネズミざん|no|P|120|ckm|0
+とびつく|bu|P|50|ce|0
+はたく|no|P|40|c|0
+こなゆき|ic|S|40|se|0
+パワージェム|ro|S|80|-|0
+つけあがる|da|P|20|c|0
+グロウパンチ|fg|P|40|cpe|0
+パワーウィップ|gr|P|120|c|0
+だんがいのつるぎ|gd|P|120|s|0
+プレゼント|no|P|40|-|0
+プリズムレーザー|ps|S|160|-|0
+サイケこうせん|ps|S|65|e|0
+サイコブレイド|ps|P|80|ck|0
+サイコキネシス|ps|S|90|e|0
+サイコファング|ps|P|85|cb|0
+サイコノイズ|ps|S|75|ue|0
+サイコブースト|ps|S|140|-|0
+サイコカッター|ps|P|70|k|0
+バリアーラッシュ|ps|P|90|ce|0
+サイコショック|ps|S|80|-|0
+サイコブレイク|ps|S|100|-|0
+おしおき|da|P|60|c|0
+おいうち|da|P|40|c|0
+かえんボール|fi|P|120|ve|0
+でんこうせっか|no|P|40|c|1
+いかり|no|P|20|c|0
+ふんどのこぶし|gh|P|50|cp|0
+レイジングブル|no|P|90|c|0
+だいふんげき|fi|P|120|-|0
+こうそくスピン|no|P|50|ce|0
+はっぱカッター|gr|P|55|ks|0
+シェルブレード|wa|P|75|cke|0
+かまいたち|no|S|80|s|0
+いにしえのうた|no|S|75|use|0
+かたきうち|no|P|70|c|0
+おんがえし|no|P|102|c|0
+めざめるダンス|no|S|90|-|0
+リベンジ|fg|P|60|c|-4
+きしかいせい|fg|P|100|c|0
+ライジングボルト|el|S|70|-|0
+ときのほうこう|dr|S|150|-|0
+ロックブラスト|ro|P|75|vm|0
+ロッククライム|no|P|90|ce|0
+いわなだれ|ro|P|75|se|0
+いわくだき|fg|P|40|ce|0
+いわおとし|ro|P|50|-|0
+がんせきふうじ|ro|P|60|e|0
+がんせきほう|ro|P|150|v|0
+まわしげり|fg|P|60|ce|0
+ころがる|ro|P|30|c|0
+りんしょう|no|S|60|u|0
+せいなるほのお|fi|P|100|e|0
+せいなるつるぎ|fg|P|90|ck|0
+しおづけ|ro|P|40|e|0
+ねっさのあらし|gd|S|100|se|0
+すなじごく|gd|P|35|-|0
+ねっとう|wa|S|80|e|0
+スケイルショット|dr|P|75|m|0
+ねっさのだいち|gd|S|70|e|0
+ひっかく|no|P|40|c|0
+かえんだん|fi|S|100|vse|0
+ひみつのちから|no|P|70|e|0
+しんぴのつるぎ|fg|S|85|k|0
+タネばくだん|gr|P|80|v|0
+シードフレア|gr|S|120|e|0
+じばく|no|P|200|s|0
+シャドーボール|gh|S|80|ve|0
+シャドーボーン|gh|P|85|e|0
+シャドークロー|gh|P|70|ck|0
+シャドーダイブ|gh|P|120|c|0
+シャドーパンチ|gh|P|60|cp|0
+かげうち|gh|P|40|c|1
+シェルアームズ|po|S|90|e|0
+トラップシェル|fi|S|150|s|-3
+でんげきは|el|S|60|-|0
+シグナルビーム|bu|S|75|e|0
+ぎんいろのかぜ|bu|S|60|e|0
+はいよるいちげき|bu|P|70|ce|0
+ロケットずつき|no|P|130|c|0
+ゴッドバード|fl|P|140|e|0
+フリーフォール|fl|P|60|c|0
+スカイアッパー|fg|P|85|cp|0
+たたきつける|no|P|80|c|0
+きりさく|no|P|80|ck|0
+ヘドロこうげき|po|S|65|e|0
+ヘドロばくだん|po|S|90|ve|0
+ヘドロウェーブ|po|S|95|se|0
+うちおとす|ro|P|50|-|0
+スマートホーン|st|P|70|c|0
+きつけ|no|P|70|c|0
+スモッグ|po|S|30|e|0
+トラバサミ|st|P|35|c|0
+バークアウト|da|S|55|use|0
+ねらいうち|wa|S|85|-|0
+いびき|no|S|50|ue|0
+ソーラービーム|gr|S|120|-|0
+ソーラーブレード|gr|P|125|ck|0
+あくうせつだん|dr|S|100|-|0
+スパーク|el|P|65|ce|0
+うたかたのアリア|wa|S|90|use|0
+シャドースチール|gh|P|90|c|0
+とげキャノン|no|P|60|m|0
+ホイールスピン|st|P|100|c|0
+ソウルクラッシュ|fa|P|75|ce|0
+かげぬい|gh|P|90|e|0
+はきだす|no|S|100|-|0
+はるのあらし|fa|S|100|se|0
+スチームバースト|wa|S|110|e|0
+ハードローラー|bu|P|65|ce|0
+てっていこうせん|st|S|140|r|0
+アイアンローラー|st|P|130|c|0
+はがねのつばさ|st|P|70|ce|0
+ふみつけ|no|P|65|ce|0
+じだんだ|gd|P|75|c|0
+がんせきアックス|ro|P|65|cke|0
+ストーンエッジ|ro|P|100|-|0
+アシストパワー|ps|S|20|-|0
+やまあらし|fg|P|60|c|0
+ワンダースチーム|fa|S|90|e|0
+かいりき|no|P|80|c|0
+わるあがき|no|P|50|c|0
+むしのていこう|bu|S|50|se|0
+じごくぐるま|fg|P|80|cr|0
+ふいうち|da|P|70|c|1
+メテオドライブ|st|P|100|c|0
+サンダーダイブ|el|P|100|cr|0
+ばかぢから|fg|P|120|c|0
+なみのり|wa|S|90|s|0
+すいりゅうれんだ|wa|P|75|cpm|0
+スピードスター|no|S|60|s|0
+シンクロノイズ|ps|S|120|s|0
+みずあめボム|gr|S|60|ve|0
+タキオンカッター|st|S|100|km|0
+たいあたり|no|P|40|c|0
+スイープビンタ|no|P|75|cm|0
+とっしん|no|P|90|cr|0
+テクノバスター|no|S|120|-|0
+やけっぱち|fi|P|75|c|0
+テラバースト|no|S|80|-|0
+テラクラスター|no|S|120|-|0
+だいちのはどう|no|S|50|h|0
+どろぼう|da|P|60|c|0
+サウザンアロー|gd|P|90|s|0
+サウザンウェーブ|gd|P|90|s|0
+あばれる|no|P|120|c|0
+じごくづき|da|P|80|ce|0
+かみなり|el|S|110|e|0
+10まんボルト|el|S|90|e|0
+サンダープリズン|el|S|80|-|0
+じんらい|el|S|70|-|1
+かみなりのキバ|el|P|65|cbe|0
+らいめいげり|fg|P|90|ce|0
+かみなりパンチ|el|P|75|cpe|0
+でんきショック|el|S|40|e|0
+フレアソング|fi|S|80|ue|0
+くさわけ|gr|P|50|ce|0
+トライアタック|no|S|80|e|0
+3ぼんのや|fg|P|90|e|0
+トリプルアクセル|ic|P|120|cm|0
+トリプルダイブ|wa|P|90|cm|0
+トリプルキック|fg|P|60|cm|0
+トロピカルキック|gr|P|85|ce|0
+きりふだ|no|S|40|c|0
+ツインビーム|ps|S|80|m|0
+ダブルニードル|bu|P|50|em|0
+たつまき|dr|S|40|se|0
+はやてがえし|fg|P|65|ce|3
+さわぐ|no|S|90|u|0
+とんぼがえり|bu|P|70|c|0
+しんくうは|fg|S|40|-|1
+Vジェネレート|fi|P|180|c|0
+ベノムショック|po|S|65|-|0
+つるのムチ|gr|P|45|c|0
+あてみなげ|fg|P|70|c|-1
+ボルトチェンジ|el|S|70|-|0
+ボルテッカー|el|P|120|cre|0
+めざましビンタ|fg|P|70|c|0
+たきのぼり|wa|P|80|ce|0
+みずでっぽう|wa|S|40|-|0
+みずのちかい|wa|S|80|-|0
+みずのはどう|wa|S|60|he|0
+みずしゅりけん|wa|S|45|m|1
+しおふき|wa|S|150|s|0
+ウェーブタックル|wa|P|120|cr|0
+ウェザーボール|no|S|50|v|0
+うずしお|wa|S|35|-|0
+あんこくきょうだ|da|P|75|cp|0
+ダークアクセル|da|P|80|e|0
+かみなりあらし|el|S|100|se|0
+ワイルドボルト|el|P|90|cr|0
+つばさでうつ|fl|P|60|c|0
+ウッドハンマー|gr|P|120|cr|0
+まきつく|no|P|15|c|0
+しぼりとる|no|S|120|c|0
+シザークロス|bu|P|80|ck|0
+でんじほう|el|S|120|ve|0
+しねんのずつき|ps|P|80|ce|0
+びりびりちくちく|el|P|80|ce|0`;
+const FORM_RAW=`フシギバナ|メガフシギバナ|gr,po|80,100,123,122,120,80|あついしぼう|メガ
+リザードン|メガリザードンX|fi,dr|78,130,111,130,85,100|かたいツメ|メガ
+リザードン|メガリザードンY|fi,fl|78,104,78,159,115,100|ひでり|メガ
+カメックス|メガカメックス|wa|79,103,120,135,115,78|メガランチャー|メガ
+スピアー|メガスピアー|bu,po|65,150,40,15,80,145|てきおうりょく|メガ
+ピジョット|メガピジョット|no,fl|83,80,80,135,80,121|ノーガード|メガ
+ライチュウ|メガライチュウX|el|60,135,95,90,95,110|エレキメイカー|メガ
+ライチュウ|メガライチュウY|el|60,100,55,160,80,130|ノーガード|メガ
+ピクシー|メガピクシー|fa,fl|95,80,93,135,110,70|マジックミラー|メガ
+フーディン|メガフーディン|ps|55,50,65,175,105,150|トレース|メガ
+ウツボット|メガウツボット|gr,po|80,125,85,135,95,70|とびだすなかみ|メガ
+ヤドラン|メガヤドラン|wa,ps|95,75,180,130,80,30|シェルアーマー|メガ
+ゲンガー|メガゲンガー|gh,po|60,65,80,170,95,130|かげふみ|メガ
+ガルーラ|メガガルーラ|no|105,125,100,60,100,100|おやこあい|メガ
+スターミー|メガスターミー|wa,ps|60,100,105,130,105,120|ちからもち|メガ
+カイロス|メガカイロス|bu,fl|65,155,120,65,90,105|スカイスキン|メガ
+ギャラドス|メガギャラドス|wa,da|95,155,109,70,130,81|かたやぶり|メガ
+プテラ|メガプテラ|ro,fl|80,135,85,70,95,150|かたいツメ|メガ
+カイリュー|メガカイリュー|dr,fl|91,124,115,145,125,100|マルチスケイル|メガ
+ミュウツー|メガミュウツーX|ps,fg|106,190,100,154,100,130|ふくつのこころ|メガ
+ミュウツー|メガミュウツーY|ps|106,150,70,194,120,140|ふみん|メガ
+メガニウム|メガメガニウム|gr,fa|80,92,115,143,115,80|メガソーラー|メガ
+オーダイル|メガオーダイル|wa,dr|85,160,125,89,93,78|ドラゴンスキン|メガ
+デンリュウ|メガデンリュウ|el,dr|90,95,105,165,110,45|かたやぶり|メガ
+ハガネール|メガハガネール|st,gd|75,125,230,55,95,30|すなのちから|メガ
+ハッサム|メガハッサム|bu,st|70,150,140,65,100,75|テクニシャン|メガ
+ヘラクロス|メガヘラクロス|bu,fg|80,185,115,40,105,75|スキルリンク|メガ
+エアームド|メガエアームド|st,fl|65,140,110,40,100,110|すじがねいり|メガ
+ヘルガー|メガヘルガー|da,fi|75,90,90,140,90,115|サンパワー|メガ
+バンギラス|メガバンギラス|ro,da|100,164,150,95,120,71|すなおこし|メガ
+ジュカイン|メガジュカイン|gr,dr|70,110,75,145,85,145|ひらいしん|メガ
+バシャーモ|メガバシャーモ|fi,fg|80,160,80,130,80,100|かそく|メガ
+ラグラージ|メガラグラージ|wa,gd|100,150,110,95,110,70|すいすい|メガ
+サーナイト|メガサーナイト|ps,fa|68,85,65,165,135,100|フェアリースキン|メガ
+ヤミラミ|メガヤミラミ|da,gh|50,85,125,85,115,20|マジックミラー|メガ
+クチート|メガクチート|st,fa|50,105,125,55,95,50|ちからもち|メガ
+ボスゴドラ|メガボスゴドラ|st|70,140,230,60,80,50|フィルター|メガ
+チャーレム|メガチャーレム|fg,ps|60,100,85,80,85,100|ヨガパワー|メガ
+ライボルト|メガライボルト|el|70,75,80,135,80,135|いかく|メガ
+サメハダー|メガサメハダー|wa,da|70,140,70,110,65,105|がんじょうあご|メガ
+バクーダ|メガバクーダ|fi,gd|70,120,100,145,105,20|ちからずく|メガ
+チルタリス|メガチルタリス|dr,fa|75,110,110,110,105,80|フェアリースキン|メガ
+ポワルン|ポワルン(たいよう)|fi|70,70,70,70,70,70|てんきや|その他
+ポワルン|ポワルン(あまみず)|wa|70,70,70,70,70,70|てんきや|その他
+ポワルン|ポワルン(ゆきぐも)|ic|70,70,70,70,70,70|てんきや|その他
+ジュペッタ|メガジュペッタ|gh|64,165,75,93,83,75|いたずらごころ|メガ
+チリーン|メガチリーン|ps,st|75,50,110,135,120,65|ふゆう|メガ
+アブソル|メガアブソル|da|65,150,60,115,60,115|マジックミラー|メガ
+アブソル|メガアブソルZ|da,gh|65,154,60,75,60,151|きれあじ|メガ
+オニゴーリ|メガオニゴーリ|ic|80,120,80,120,80,100|フリーズスキン|メガ
+ボーマンダ|メガボーマンダ|dr,fl|95,145,130,120,90,120|スカイスキン|メガ
+メタグロス|メガメタグロス|st,ps|80,145,150,105,110,110|かたいツメ|メガ
+ラティアス|メガラティアス|dr,ps|80,100,120,140,150,110|ふゆう|メガ
+ラティオス|メガラティオス|dr,ps|80,130,100,160,120,110|ふゆう|メガ
+カイオーガ|ゲンシカイオーガ|wa|100,150,90,180,160,90|はじまりのうみ|ゲンシ
+グラードン|ゲンシグラードン|gd,fi|100,180,160,150,90,90|おわりのだいち|ゲンシ
+レックウザ|メガレックウザ|dr,fl|105,180,100,180,100,115|デルタストリーム|メガ
+ムクホーク|メガムクホーク|fg,fl|85,140,100,60,90,110|あまのじゃく|メガ
+チェリム|チェリム(ポジ)|gr|70,60,70,87,78,85|フラワーギフト|その他
+ミミロップ|メガミミロップ|no,fg|65,136,94,54,96,135|きもったま|メガ
+ガブリアス|メガガブリアス|dr,gd|108,170,115,120,95,92|すなのちから|メガ
+ガブリアス|メガガブリアスZ|dr|108,130,85,141,85,151|ふゆう|メガ
+ルカリオ|メガルカリオ|fg,st|70,145,88,140,70,112|てきおうりょく|メガ
+ルカリオ|メガルカリオZ|fg,st|70,100,70,164,70,151|はどうのぼうご|メガ
+ユキノオー|メガユキノオー|gr,ic|90,132,105,132,105,30|ゆきふらし|メガ
+エルレイド|メガエルレイド|ps,fg|68,165,95,65,115,110|せいしんりょく|メガ
+ユキメノコ|メガユキメノコ|ic,gh|70,80,70,140,100,120|ゆきふらし|メガ
+ヒードラン|メガヒードラン|fi,st|91,120,106,175,141,67|みずがため|メガ
+ダークライ|メガダークライ|da|70,120,130,165,130,85|ナイトメア|メガ
+エンブオー|メガエンブオー|fi,fg|110,148,75,110,110,75|かたやぶり|メガ
+ドリュウズ|メガドリュウズ|gd,st|110,165,100,65,65,103|かんつうドリル|メガ
+タブンネ|メガタブンネ|no,fa|103,60,126,80,126,50|いやしのこころ|メガ
+ペンドラー|メガペンドラー|bu,po|60,140,149,75,99,62|シェルアーマー|メガ
+ヒヒダルマ|ヒヒダルマ(ダルマ)|fi,ps|105,30,105,140,105,55|ダルマモード|その他
+ヒヒダルマ(ガラル)|ヒヒダルマ(ガラル・ダルマ)|ic,fi|105,160,55,30,55,135|ダルマモード|その他
+ズルズキン|メガズルズキン|da,fg|65,130,135,55,135,68|いかく|メガ
+シビルドン|メガシビルドン|el|85,145,80,135,90,80|うなぎのぼり|メガ
+シャンデラ|メガシャンデラ|gh,fi|60,75,110,175,110,90|すりぬけ|メガ
+ゴルーグ|メガゴルーグ|gd,gh|89,159,105,70,105,55|ふかしのこぶし|メガ
+メロエッタ|メロエッタ(ステップ)|no,fg|100,128,90,77,77,128|てんのめぐみ|その他
+ブリガロン|メガブリガロン|gr,fg|88,137,172,74,115,44|ぼうだん|メガ
+マフォクシー|メガマフォクシー|fi,ps|75,69,72,159,125,134|ふゆう|メガ
+ゲッコウガ(きずなへんげ)|ゲッコウガ(サトシ)|wa,da|72,145,67,153,71,132|きずなへんげ|その他
+ゲッコウガ|メガゲッコウガ|wa,da|72,125,77,133,81,142|へんげんじざい|メガ
+カエンジシ|メガカエンジシ|fi,no|86,88,92,129,86,126|ほのおのたてがみ|メガ
+フラエッテ(えいえんのはな)|メガフラエッテ|fa|74,85,87,155,148,102|フェアリーオーラ|メガ
+ニャオニクス|メガニャオニクス|ps|74,48,76,143,101,124|トレース|メガ
+ニャオニクス(メス)|メガニャオニクス(メス)|ps|74,48,76,143,101,124|トレース|メガ
+ギルガルド|ギルガルド(ブレード)|st,gh|60,140,50,140,50,60|バトルスイッチ|その他
+カラマネロ|メガカラマネロ|da,ps|86,102,88,98,120,88|あまのじゃく|メガ
+ガメノデス|メガガメノデス|ro,fg|72,140,130,64,106,88|かたいツメ|メガ
+ドラミドロ|メガドラミドロ|po,dr|65,85,105,132,163,44|さいせいりょく|メガ
+ルチャブル|メガルチャブル|fg,fl|78,137,100,74,93,118|ノーガード|メガ
+ジガルデ|ジガルデ(パーフェクト)|dr,gd|216,100,121,91,95,85|スワームチェンジ|その他
+ジガルデ|メガジガルデ|dr,gd|216,70,91,216,85,100|オーラブレイク|メガ
+ディアンシー|メガディアンシー|ro,fa|50,160,110,160,110,110|マジックミラー|メガ
+ケケンカニ|メガケケンカニ|fg,ic|97,157,122,62,107,33|てつのこぶし|メガ
+ヨワシ|ヨワシ(むれ)|wa|45,140,130,140,135,30|ぎょぐん|その他
+グソクムシャ|メガグソクムシャ|bu,st|75,150,175,70,120,40|かたいツメ|メガ
+メテノ|メテノ(りゅうせい)|ro,fl|60,60,100,60,100,60|リミットシールド|その他
+ミミッキュ|ミミッキュ(ばれた)|gh,fa|55,90,80,50,105,96|ばけのかわ|その他
+ジジーロン|メガジジーロン|no,dr|78,85,110,160,116,36|ぎゃくじょう|メガ
+ネクロズマ(あかつきのつばさ)|ウルトラネクロズマ|ps,dr|97,167,97,167,97,129|ブレインフォース|ウルトラ
+マギアナ|メガマギアナ|st,fa|80,125,115,170,115,95|ソウルハート|メガ
+ゼラオラ|メガゼラオラ|el|88,157,75,147,80,153|ちくでん|メガ
+ウッウ|ウッウ(うのみ)|fl,wa|70,85,55,85,95,85|うのミサイル|その他
+ウッウ|ウッウ(まるのみ)|fl,wa|70,85,55,85,95,85|うのミサイル|その他
+タイレーツ|メガタイレーツ|fg|65,135,135,70,65,100|まけんき|メガ
+コオリッポ|コオリッポ(ナイスフェイス)|ic|75,80,70,65,50,130|アイスフェイス|その他
+モルペコ|モルペコ(はらぺこ)|el,da|58,95,58,70,58,97|はらぺこスイッチ|その他
+ザシアン|ザシアン(けんのおう)|fa,st|92,150,115,80,115,148|ふとうのけん|その他
+ザマゼンタ|ザマゼンタ(たてのおう)|fg,st|92,120,140,80,140,128|ふくつのたて|その他
+スコヴィラン|メガスコヴィラン|gr,fi|65,138,85,138,85,75|とびだすハバネロ|メガ
+イルカマン(ナイーブ)|イルカマン(マイティ)|wa|100,160,97,106,87,100|マイティチェンジ|その他
+キラフロル|メガキラフロル|ro,po|83,90,105,150,96,101|てきおうりょく|メガ
+シャリタツ|メガシャリタツ|dr,wa|68,65,90,135,125,92|とくじょう|メガ
+シャリタツ(たれたすがた)|メガシャリタツ(たれたすがた)|dr,wa|68,65,90,135,125,92|とくじょう|メガ
+シャリタツ(のびたすがた)|メガシャリタツ(のびたすがた)|dr,wa|68,65,90,135,125,92|とくじょう|メガ
+セグレイブ|メガセグレイブ|dr,ic|115,175,117,105,101,87|ねつこうかん|メガ
+オーガポン(みどりのめん)|オーガポン(みどりのめん・テラスタル)|gr|80,120,84,60,96,110|おもかげやどし|その他
+オーガポン(いどのめん)|オーガポン(いどのめん・テラスタル)|gr,wa|80,120,84,60,96,110|おもかげやどし|その他
+オーガポン(かまどのめん)|オーガポン(かまどのめん・テラスタル)|gr,fi|80,120,84,60,96,110|おもかげやどし|その他
+オーガポン(いしずえのめん)|オーガポン(いしずえのめん・テラスタル)|gr,ro|80,120,84,60,96,110|おもかげやどし|その他
+テラパゴス|テラパゴス(テラスタル)|no|95,95,110,105,110,85|テラスシェル|その他
+テラパゴス|テラパゴス(ステラ)|no|160,105,110,130,110,85|ゼロフォーミング|その他`;
+const GMAX_RAW=`フシギバナ|キョダイベンタツ|gr
+リザードン|キョダイゴクエン|fi
+カメックス|キョダイホウゲキ|wa
+バタフリー|キョダイコワク|bu
+ピカチュウ|キョダイバリバリ|el
+ニャース|キョダイコバン|no
+カイリキー|キョダイシンゲキ|fg
+ゲンガー|キョダイゲンエイ|gh
+キングラー|キョダイホウマツ|wa
+ラプラス|キョダイセンリツ|ic
+イーブイ|キョダイホーヨー|no
+カビゴン|キョダイサイセイ|no
+ダストダス|キョダイシュウ|po
+メルメタル|キョダイユウゲキ|st
+ゴリランダー|キョダイコランダ|gr
+エースバーン|キョダイカキュウ|fi
+インテレオン|キョダイスナイプ|wa
+アーマーガア|キョダイフウゲキ|fl
+イオルブ|キョダイテンドウ|ps
+カジリガメ|キョダイガンジン|wa
+セキタンザン|キョダイフンセキ|ro
+アップリュー|キョダイサンゲキ|gr
+タルップル|キョダイカンミ|gr
+サダイジャ|キョダイサジン|gd
+ストリンダー(ハイ)|キョダイカンデン|el
+ストリンダー(ロー)|キョダイカンデン|el
+マルヤクデ|キョダイヒャッカ|fi
+ブリムオン|キョダイテンバツ|fa
+オーロンゲ|キョダイスイマ|da
+マホイップ|キョダイダンエン|fa
+ダイオウドウ|キョダイコウジン|st
+ジュラルドン|キョダイゲンスイ|dr
+ウーラオス(いちげき)|キョダイイチゲキ|da
+ウーラオス(れんげき)|キョダイレンゲキ|wa`;
+const ZTYPE_RAW=`no|ウルトラダッシュアタック
+fi|ダイナミックフルフレイム
+wa|スーパーアクアトルネード
+el|スパーキングギガボルト
+gr|ブルームシャインエクストラ
+ic|レイジングジオフリーズ
+fg|ぜんりょくむそうげきれつけん
+po|アシッドポイズンデリート
+gd|ライジングランドオーバー
+fl|ファイナルダイブクラッシュ
+ps|マキシマムサイブレイカー
+bu|ぜったいほしょくかかとおとし
+ro|ワールズエンドフォール
+gh|むげんあんやへのいざない
+dr|アルティメットドラゴンバーン
+da|ブラックホールイクリプス
+st|ちょうぜつらせんれんげき
+fa|ラブリースターインパクト`;
+const ZSIG_RAW=`ひっさつのピカチュウ|el|210|ピカチュウ|ボルテッカー
+10まんボルテッカー|el|195|ピカチュウ|10まんボルト
+ライトニングサーフライド|el|175|ライチュウ(アローラ)|10まんボルト
+ナインエボルブースト|no|199|イーブイ|とっておき
+ほんきをだす こうげき|no|200|カビゴン|ギガインパクト
+オリジンズスーパーノヴァ|ps|185|ミュウ|サイコキネシス
+シャドーアローズストライク|gh|180|ジュナイパー|スピリットシャックル
+ハイパーダークネス|da|180|ガオガエン|DDラリアット
+わだつみのシンフォニア|wa|195|アシレーヌ|うたかたのアリア
+ソウルスティールセブンスターストライク|gh|195|マーシャドー|ゴーストダイブ
+ラジアルエッジストーム|ro|190|ルガルガン(まひる)|ストーンエッジ
+ずっとなかよしクラッシュ|fa|190|ミミッキュ|じゃれつく
+ブレイジングソウルビート|dr|185|ジャラランガ|スケイルノイズ
+ガーディアン・デ・アローラ|fa|0|カプ・コケコ|しぜんのいかり
+ガーディアン・デ・アローラ|fa|0|カプ・テテフ|しぜんのいかり
+ガーディアン・デ・アローラ|fa|0|カプ・ブルル|しぜんのいかり
+ガーディアン・デ・アローラ|fa|0|カプ・レヒレ|しぜんのいかり
+サンシャインスマッシャー|st|200|ソルガレオ|メテオドライブ
+ムーンライトブラスター|gh|200|ルナアーラ|シャドーレイ
+てんこがすめつぼうのひかり|ps|200|ネクロズマ(たそがれのたてがみ)|フォトンゲイザー
+てんこがすめつぼうのひかり|ps|200|ネクロズマ(あかつきのつばさ)|フォトンゲイザー`;
+const TYPES={no:['ノーマル','#8f9387'],fi:['ほのお','#e8642c'],wa:['みず','#3b83e0'],el:['でんき','#d9a60b'],gr:['くさ','#3fa14a'],ic:['こおり','#4bb7c9'],fg:['かくとう','#c13f3a'],po:['どく','#9a4fb8'],gd:['じめん','#b58a45'],fl:['ひこう','#7b92e6'],ps:['エスパー','#e0508a'],bu:['むし','#8aa31f'],ro:['いわ','#a89a5f'],gh:['ゴースト','#5d4f91'],dr:['ドラゴン','#4a4ccc'],da:['あく','#4d4440'],st:['はがね','#6b8796'],fa:['フェアリー','#d96fb0'],sl:['ステラ','#5a8fa8']};
+const TK=Object.keys(TYPES).filter(t=>t!=='sl');
+const CH={no:{ro:.5,gh:0,st:.5},fi:{fi:.5,wa:.5,gr:2,ic:2,bu:2,ro:.5,dr:.5,st:2},wa:{fi:2,wa:.5,gr:.5,gd:2,ro:2,dr:.5},el:{wa:2,el:.5,gr:.5,gd:0,fl:2,dr:.5},gr:{fi:.5,wa:2,gr:.5,po:.5,gd:2,fl:.5,bu:.5,ro:2,dr:.5,st:.5},ic:{fi:.5,wa:.5,gr:2,ic:.5,gd:2,fl:2,dr:2,st:.5},fg:{no:2,ic:2,po:.5,fl:.5,ps:.5,bu:.5,ro:2,gh:0,da:2,st:2,fa:.5},po:{gr:2,po:.5,gd:.5,ro:.5,gh:.5,st:0,fa:2},gd:{fi:2,el:2,gr:.5,po:2,fl:0,bu:.5,ro:2,st:2},fl:{el:.5,gr:2,fg:2,bu:2,ro:.5,st:.5},ps:{fg:2,po:2,ps:.5,da:0,st:.5},bu:{fi:.5,gr:2,fg:.5,po:.5,fl:.5,ps:2,gh:.5,da:2,st:.5,fa:.5},ro:{fi:2,ic:2,fg:.5,gd:.5,fl:2,bu:2,st:.5},gh:{no:0,ps:2,gh:2,da:.5},dr:{dr:2,st:.5,fa:0},da:{fg:.5,ps:2,gh:2,da:.5,fa:.5},st:{fi:.5,wa:.5,el:.5,ic:2,ro:2,st:.5,fa:2},fa:{fi:.5,fg:2,po:.5,dr:2,da:2,st:.5}};
+const DEX={};DEX_RAW.split('\n').forEach(l=>{if(!l)return;const[n,t,b,ab,m]=l.split('|');DEX[n]={t:t.split(','),b:b.split(',').map(Number),ab:(ab||'').split(',').filter(Boolean),mv:m?m.split(','):null}});
+const MV={};MOVE_RAW.split('\n').forEach(l=>{if(!l)return;const[n,t,c,p,f,pr]=l.split('|');MV[n]={t,c,p:+p,f:f==='-'?'':f,pr:+pr||0}});
+const FORMS={};FORM_RAW.split('\n').forEach(l=>{if(!l)return;const[b,n,t,s,ab,k]=l.split('|');(FORMS[b]=FORMS[b]||[]).push({n,t:t.split(','),b:s.split(',').map(Number),ab,k})});
+const GMAX={};GMAX_RAW.split('\n').forEach(l=>{if(!l)return;const[b,n,t]=l.split('|');GMAX[b]={n,t}});
+const ZT={};ZTYPE_RAW.split('\n').forEach(l=>{if(!l)return;const[t,n]=l.split('|');ZT[t]=n});
+const ZSIG=ZSIG_RAW.split('\n').filter(Boolean).map(l=>{const[n,t,p,b,m]=l.split('|');return{n,t,p:+p,b,m}});
+const FORMBASE={};for(const[b,l]of Object.entries(FORMS))for(const f of l)FORMBASE[f.n]=Object.assign({base:b},f);
+const MAXN={no:'ダイアタック',fi:'ダイバーン',wa:'ダイストリーム',el:'ダイサンダー',gr:'ダイソウゲン',ic:'ダイアイス',fg:'ダイナックル',po:'ダイアシッド',gd:'ダイアース',fl:'ダイジェット',ps:'ダイサイコ',bu:'ダイワーム',ro:'ダイロック',gh:'ダイホロウ',dr:'ダイドラグーン',da:'ダイアーク',st:'ダイスチル',fa:'ダイフェアリー'};
+const POP=['ガブリアス','ミライドン','コライドン','ハバタクカミ','ウーラオス(いちげき)','ウーラオス(れんげき)','ドラパルト','ザシアン(けんのおう)','ザマゼンタ(たてのおう)','ムゲンダイナ','カイオーガ','グラードン','レックウザ','バドレックス(こくばじょうのすがた)','バドレックス(はくばじょうのすがた)','テラパゴス','ランドロス(れいじゅう)','ボルトロス(れいじゅう)','トルネロス(れいじゅう)','ガオガエン','カプ・コケコ','カプ・レヒレ','カプ・ブルル','カプ・テテフ','サーフゴー','ミミッキュ','カイリュー','バンギラス','ボーマンダ','メタグロス','ルカリオ','ゲッコウガ','サーナイト','ニンフィア','トゲキッス','アーマーガア','ドヒドイデ','ナットレイ','ヒードラン','ディンルー','パオジアン','イーユイ','チオンジェン','テツノブジン','テツノツツミ','テツノカイナ','セグレイブ','キラフロル','カミツオロチ','トドロクツキ','ウネルミナモ','ブリジュラス','ガチグマ(アカツキ)','オーガポン(いどのめん)','オーガポン(かまどのめん)','オーガポン(いしずえのめん)','ラウドボーン','マスカーニャ','オーロンゲ','ウォッシュロトム','ヒートロトム','リザードン','ミュウツー','ゲンガー','ハピナス','モロバレル','イエッサン','インテレオン','エースバーン','ゴリランダー','ヤバソチャ','イルカマン(マイティ)','ドドゲザン','モモワロウ'].filter(n=>DEX[n]);
+const NAT={none:['補正なし',-1,-1],ijippari:['いじっぱり (A↑C↓)',1,3],yuukan:['ゆうかん (A↑S↓)',1,5],samishigari:['さみしがり (A↑B↓)',1,2],yancha:['やんちゃ (A↑D↓)',1,4],hikaeme:['ひかえめ (C↑A↓)',3,1],reisei:['れいせい (C↑S↓)',3,5],ottori:['おっとり (C↑B↓)',3,2],ukkari:['うっかりや (C↑D↓)',3,4],okubyou:['おくびょう (S↑A↓)',5,1],youki:['ようき (S↑C↓)',5,3],mujaki:['むじゃき (S↑D↓)',5,4],sekkachi:['せっかち (S↑B↓)',5,2],zubutoi:['ずぶとい (B↑A↓)',2,1],wanpaku:['わんぱく (B↑C↓)',2,3],nonki:['のんき (B↑S↓)',2,5],nonoki:['のうてんき (B↑D↓)',2,4],odayaka:['おだやか (D↑A↓)',4,1],shinchou:['しんちょう (D↑C↓)',4,3],namaiki:['なまいき (D↑S↓)',4,5],otonashii:['おとなしい (D↑B↓)',4,2]};
+const ITEMS={'':'なし',scarf:'こだわりスカーフ',band:'こだわりハチマキ',specs:'こだわりメガネ',orb:'いのちのたま',belt:'たつじんのおび',plate:'タイプ強化 (×1.2)',mild:'ちからのハチマキ/ものしりメガネ',vest:'とつげきチョッキ',evio:'しんかのきせき',ball:'でんきだま',balloon:'ふうせん'};
+const SCREENS={'':'なし',ref:'リフレクター',lsc:'ひかりのかべ',aur:'オーロラベール'};
+const SN=['HP','攻撃','防御','特攻','特防','素早'];
+const RANKS=[...Array(13)].map((_,i)=>i-6);
+const ASSUME={none:[0,0,0,0,0,0],h:[32,0,0,0,0,0],hb:[32,0,32,0,0,0],hd:[32,0,0,0,32,0]};
+const ev2sp=e=>e>0?Math.min(32,Math.round((e+4)/8)):0;
+/* 計算に効く特性 */
+const AB_FX=['ドラゴンスキン','ほのおのたてがみ','メガソーラー','ちからもち','ヨガパワー','はりきり','こんじょう','ごりむちゅう','テクニシャン','てきおうりょく','すてみ','ちからずく','かたいツメ','てつのこぶし','がんじょうあご','きれあじ','メガランチャー','パンクロック','はがねのせいしん','はがねつかい','トランジスタ','りゅうのあぎと','すなのちから','ノーマルスキン','フェアリースキン','スカイスキン','フリーズスキン','エレキスキン','かたやぶり','ターボブレイズ','テラボルテージ','ブレインフォース','スナイパー','いろめがね','すいほう','ひひいろのこどう','ハドロンエンジン','しんりょく','もうか','げきりゅう','むしのしらせ','サンパワー','クォークチャージ','こだいかっせい','わざわいのうつわ','わざわいのつるぎ','わざわいのおふだ','わざわいのたま','ふゆう','ちくでん','ひらいしん','でんきエンジン','ちょすい','よびみず','かんそうはだ','もらいび','そうしょく','どしょく','ふしぎなまもり','ぼうおん','ぼうだん','たいねつ','あついしぼう','こおりのりんぷん','マルチスケイル','ファントムガード','テラスシェル','ハードロック','フィルター','プリズムアーマー','ファーコート','くさのけがわ','ふしぎなうろこ','もふもふ','すいすい','ようりょくそ','すなかき','ゆきかき','サーフテール','かるわざ','はやあし','スロースタート'];
+
+/* ================= 計算 ================= */
+const rankMul=r=>r>=0?(2+r)/2:2/(2-r);
+function view(m){
+  const f=m.form?(FORMS[m.n]||[]).find(x=>x.n===m.form):null;
+  return Object.assign({},m,{t:(f?f.t:m.t).filter(Boolean),b:f?f.b:m.b,_f:f});
+}
+function defTypes(v){return v.tera&&v.tera!=='sl'?[v.tera]:v.t}
+function typeEff(mt,v){let e=1;for(const d of defTypes(v)){const x=(CH[mt]||{})[d];e*=x===undefined?1:x}return e}
+const isDyn=v=>v.pw==='dyn'||v.pw==='gmax';
+function stat(v,i,L){
+  const sp=v.sp?v.sp[i]:0,e=sp>0?Math.min(252,8*sp-4):0,iv=v.iv?v.iv[i]:31,b=v.b[i];
+  const base=Math.floor((2*b+iv+Math.floor(e/4))*L/100);
+  if(i===0){let h=b===1?1:base+L+10;if(isDyn(v))h=Math.floor(h*(1.5+0.05*(v.dlv??10)));return h}
+  const n=NAT[v.nat]||NAT.none;let k=1;if(n[1]===i)k=1.1;else if(n[2]===i)k=.9;
+  return Math.floor((base+5)*k);
+}
+const curHP=(v,L)=>Math.max(1,Math.floor(stat(v,0,L)*(v.hp??100)/100));
+const WSET={'ひでり':'sun','ひひいろのこどう':'sun','あめふらし':'rain','すなおこし':'sand','ゆきふらし':'snow','おわりのだいち':'hsun','はじまりのうみ':'hrain','デルタストリーム':'wind'};
+const TSET={'エレキメイカー':'el','ハドロンエンジン':'el','グラスメイカー':'gr','サイコメイカー':'ps','ミストメイカー':'fa'};
+const WN={sun:'はれ',rain:'あめ',sand:'すなあらし',snow:'ゆき',hsun:'おおひでり',hrain:'おおあめ',wind:'らんきりゅう'},TN={el:'エレキ',gr:'グラス',ps:'サイコ',fa:'ミスト'};
+/* 先発の特性で天候・フィールドを自動設定（手動指定が優先） */
+function effF(){
+  const F=Object.assign({L:S.L},S.F);F.auto=[];
+  for(const m of [act('me'),act('op')]){if(!m)continue;const ab=view(m).ab||m.ab;
+    if(!S.F.weather&&WSET[ab]){F.weather=WSET[ab];F.auto.push(WN[F.weather]+'（'+ab+'）')}
+    if(!S.F.terrain&&TSET[ab]){F.terrain=TSET[ab];F.auto.push(TN[F.terrain]+'フィールド（'+ab+'）')}}
+  return F;
+}
+function weatherOf(F){return F.weather}
+function terrainOf(F){return F.terrain}
+const isSun=w=>w==='sun'||w==='hsun', isRain=w=>w==='rain'||w==='hrain';
+function grounded(v){return !defTypes(v).includes('fl')&&v.ab!=='ふゆう'&&v.item!=='balloon'}
+function speedOf(m,side,F){
+  const v=view(m),L=S.L;let s=stat(v,5,L);const notes=[];
+  s=Math.floor(s*rankMul(v.rk[4]||0));if(v.rk[4])notes.push('ランク'+(v.rk[4]>0?'+':'')+v.rk[4]);
+  const w=F.weather,t=F.terrain;let k=1;
+  if(v.item==='scarf'){k*=1.5;notes.push('スカーフ')}
+  const ab=v.ab;
+  if((ab==='すいすい'&&isRain(w))||(ab==='ようりょくそ'&&isSun(w))||(ab==='すなかき'&&w==='sand')||(ab==='ゆきかき'&&w==='snow')||(ab==='サーフテール'&&t==='el')||(ab==='かるわざ'&&v.on)){k*=2;notes.push(ab)}
+  if(ab==='はやあし'&&v.on){k*=1.5;notes.push(ab)}
+  if((ab==='クォークチャージ'&&(t==='el'||v.on))||(ab==='こだいかっせい'&&(isSun(w)||v.on))){if(bestStat(v,L)===5){k*=1.5;notes.push(ab)}}
+  if(ab==='スロースタート'&&v.on){k*=.5;notes.push(ab)}
+  if(F.tw[side]){k*=2;notes.push('おいかぜ')}
+  if(v.st==='par'&&ab!=='はやあし'){k*=.5;notes.push('まひ')}
+  return{raw:stat(v,5,L),v:Math.floor(s*k),notes};
+}
+function bestStat(v,L){let bi=1,bv=-1;for(let i=1;i<=5;i++){const x=stat(v,i,L)*rankMul(v.rk[i-1]||0);if(x>bv){bv=x;bi=i}}return bi}
+function maxPow(t,p){if(t==='fg'||t==='po')return p<=40?70:p<=50?75:p<=60?80:p<=70?85:p<=100?90:p<=140?95:100;return p<=40?90:p<=50?100:p<=60?110:p<=70?120:p<=100?130:p<=140?140:150}
+function zPow(p){return p<=55?100:p<=65?120:p<=75?140:p<=85?160:p<=95?175:p<=100?180:p<=110?185:p<=125?190:p<=130?195:200}
+const SKIN={'ドラゴンスキン':'dr','フェアリースキン':'fa','スカイスキン':'fl','フリーズスキン':'ic','エレキスキン':'el'};
+/* 技を実際に使う形に変換（ダイマックス/Z/特性・テラバースト等） */
+function moveInfo(name,a,d,F){
+  const b=MV[name];if(!b)return null;
+  let mv={name,base:name,t:b.t,c:b.c,p:b.p,f:b.f,pr:b.pr,kind:'',boost:1};
+  const L=F.L,w=weatherOf(F,a,d),ter=terrainOf(F,a,d);
+  // 技ごとの特殊処理
+  if(name==='テラバースト'&&a.tera){if(a.tera!=='sl')mv.t=a.tera;else mv.p=100;mv.c=stat(a,1,L)*rankMul(a.rk[0])>stat(a,3,L)*rankMul(a.rk[2])?'P':'S'}
+  if(name==='フォトンゲイザー'||name==='シェルアームズ')mv.c=stat(a,1,L)*rankMul(a.rk[0])>stat(a,3,L)*rankMul(a.rk[2])?'P':'S';
+  if(name==='ウェザーボール'&&w&&w!=='wind'){mv.p=100;mv.t=isSun(w)?'fi':isRain(w)?'wa':w==='sand'?'ro':'ic'}
+  if(name==='だいちのはどう'&&ter&&grounded(a)){mv.p=100;mv.t=ter}
+  if(['ふんか','しおふき','ドラゴンエナジー'].includes(name))mv.p=Math.max(1,Math.floor(150*(a.hp??100)/100));
+  if(name==='ライジングボルト'&&ter==='el'&&grounded(d))mv.p*=2;
+  if(name==='からげんき'&&a.st)mv.p=140;
+  if(name==='アクロバット'&&!a.item)mv.p=110;
+  if(name==='ジャイロボール'){const sa=speedOf(a,'x',F0(F)).v,sd=speedOf(d,'x',F0(F)).v;mv.p=Math.min(150,Math.floor(25*sd/Math.max(1,sa))+1)}
+  if(name==='エレキボール'){const r=speedOf(a,'x',F0(F)).v/Math.max(1,speedOf(d,'x',F0(F)).v);mv.p=r>=4?150:r>=3?120:r>=2?80:r>=1?60:40}
+  // スキン系特性
+  if(!a.pw||a.pw==='none'){
+    if(a.ab==='ノーマルスキン'){mv.t='no';mv.boost*=1.2}
+    else if(SKIN[a.ab]&&mv.t==='no'){mv.t=SKIN[a.ab];mv.boost*=1.2}
+  }
+  // ダイマックス / キョダイマックス
+  if(isDyn(a)){
+    const g=a.pw==='gmax'&&GMAX[a.n];
+    if(g&&g.t===mv.t){mv.name=g.n;mv.p=160;mv.kind='gmax'}
+    else{mv.name=MAXN[mv.t];mv.p=maxPow(mv.t,mv.p);mv.kind='max'}
+    mv.f='';
+  }else if(a.pw==='z'){
+    const sig=ZSIG.find(z=>z.b===a.n&&z.m===name);
+    if(sig){mv.name=sig.n;mv.t=sig.t;if(sig.p>0)mv.p=sig.p;mv.kind='z'}
+    else{mv.name=ZT[mv.t]||'Zわざ';mv.p=zPow(mv.p);mv.kind='z'}
+    mv.f='';
+  }
+  return mv;
+}
+function F0(F){return Object.assign({},F,{tw:{x:false}})}
+function calc(att0,def0,name,F,aSide){
+  const a=view(att0),d=view(def0),L=F.L;
+  const mv=moveInfo(name,a,d,F);if(!mv)return null;
+  const why=[];
+  const w=weatherOf(F,a,d),ter=terrainOf(F,a,d);
+  const brk=['かたやぶり','ターボブレイズ','テラボルテージ'].includes(a.ab);
+  const dab=brk?'':d.ab;
+  const phys=mv.c==='P';
+  // --- タイプ相性・無効 ---
+  let e=typeEff(mv.t,d);
+  if(F.weather==='wind'&&defTypes(d).includes('fl')&&(CH[mv.t]||{}).fl===2)e/=2;
+  if(d.tera==='sl'&&false)e=e;
+  const IMM={'ふゆう':'gd','ちくでん':'el','ひらいしん':'el','でんきエンジン':'el','ちょすい':'wa','よびみず':'wa','かんそうはだ':'wa','もらいび':'fi','そうしょく':'gr','どしょく':'gd'};
+  if(IMM[dab]===mv.t&&!mv.kind){e=0;why.push(dab+'で無効')}
+  if(mv.t==='gd'&&d.item==='balloon'){e=0;why.push('ふうせん')}
+  if(dab==='ふしぎなまもり'&&e<=1&&e>0){e=0;why.push('ふしぎなまもり')}
+  if(dab==='ぼうおん'&&mv.f.includes('u')){e=0;why.push('ぼうおん')}
+  if(dab==='ぼうだん'&&mv.f.includes('v')){e=0;why.push('ぼうだん')}
+  if(F.weather==='hsun'&&mv.t==='wa'){e=0;why.push('おおひでり')}
+  if(F.weather==='hrain'&&mv.t==='fi'){e=0;why.push('おおあめ')}
+  if(ter==='ps'&&grounded(d)&&mv.pr>0&&!mv.kind){e=0;why.push('サイコフィールドで先制技無効')}
+  // --- 威力補正 ---
+  let pk=mv.boost;
+  const tera=a.tera,ot=a.t;
+  if(tera&&tera!=='sl'&&tera===mv.t&&mv.p<60&&mv.pr<=0&&!mv.kind&&!mv.f.includes('m'))mv.p=60;
+  if(a.ab==='テクニシャン'&&mv.p<=60&&!mv.kind)pk*=1.5;
+  if(a.ab==='すてみ'&&mv.f.includes('r'))pk*=1.2;
+  if(a.ab==='ちからずく'&&mv.f.includes('e'))pk*=1.3;
+  if(a.ab==='かたいツメ'&&mv.f.includes('c'))pk*=1.3;
+  if(a.ab==='てつのこぶし'&&mv.f.includes('p'))pk*=1.2;
+  if(a.ab==='がんじょうあご'&&mv.f.includes('b'))pk*=1.5;
+  if(a.ab==='きれあじ'&&mv.f.includes('k'))pk*=1.5;
+  if(a.ab==='メガランチャー'&&mv.f.includes('h'))pk*=1.5;
+  if(a.ab==='パンクロック'&&mv.f.includes('u'))pk*=1.3;
+  if((a.ab==='はがねのせいしん'||a.ab==='はがねつかい')&&mv.t==='st')pk*=1.5;
+  if(a.ab==='トランジスタ'&&mv.t==='el')pk*=1.3;
+  if(a.ab==='ほのおのたてがみ'&&mv.t==='fi')pk*=1.5;
+  if(a.ab==='りゅうのあぎと'&&mv.t==='dr')pk*=1.5;
+  if(a.ab==='すなのちから'&&w==='sand'&&['ro','gd','st'].includes(mv.t))pk*=1.3;
+  if(a.on&&((a.ab==='しんりょく'&&mv.t==='gr')||(a.ab==='もうか'&&mv.t==='fi')||(a.ab==='げきりゅう'&&mv.t==='wa')||(a.ab==='むしのしらせ'&&mv.t==='bu')))pk*=1.5;
+  if(dab==='かんそうはだ'&&mv.t==='fi')pk*=1.25;
+  if(F.help)pk*=1.5;
+  if(a.item==='plate'&&!mv.kind)pk*=1.2;
+  if(a.item==='mild')pk*=1.1;
+  if(grounded(a)&&((ter==='el'&&mv.t==='el')||(ter==='gr'&&mv.t==='gr')||(ter==='ps'&&mv.t==='ps')))pk*=1.3;
+  if(ter==='gr'&&['じしん','じならし','マグニチュード'].includes(mv.base)&&grounded(d))pk*=.5;
+  if(ter==='fa'&&mv.t==='dr'&&grounded(d))pk*=.5;
+  const pow=Math.max(1,Math.floor(mv.p*pk));
+  // --- 攻撃・防御 ---
+  let ai=phys?1:3,di=phys?2:4,src=a,ari=phys?0:2;
+  if(mv.base==='ボディプレス'){ai=2;ari=1}
+  if(mv.base==='イカサマ'){src=d}
+  if(['サイコショック','サイコブレイク','しんぴのつるぎ'].includes(mv.base))di=2;
+  let ar=src.rk[ari]||0,dr=d.rk[di-1]||0;
+  if(F.crit){ar=Math.max(0,ar);dr=Math.min(0,dr)}
+  if(['せいなるつるぎ','DDラリアット','ドレインパンチ'].includes(mv.base)&&mv.base!=='ドレインパンチ')dr=0;
+  let A=Math.floor(stat(src,ai,L)*rankMul(ar)),D=Math.floor(stat(d,di,L)*rankMul(dr));
+  let ak=1,dk=1;
+  if(phys&&(a.ab==='ちからもち'||a.ab==='ヨガパワー'))ak*=2;
+  if(phys&&a.ab==='はりきり')ak*=1.5;
+  if(phys&&a.ab==='こんじょう'&&a.st)ak*=1.5;
+  if(phys&&a.ab==='ごりむちゅう')ak*=1.5;
+  if(a.ab==='すいほう'&&mv.t==='wa')ak*=2;
+  if(!phys&&a.ab==='サンパワー'&&isSun(w))ak*=1.5;
+  if(phys&&a.ab==='ひひいろのこどう'&&isSun(w))ak*=4/3;
+  if(!phys&&a.ab==='ハドロンエンジン'&&ter==='el')ak*=4/3;
+  if((a.ab==='クォークチャージ'&&(ter==='el'||a.on))||(a.ab==='こだいかっせい'&&(isSun(w)||a.on))){if(bestStat(a,L)===ai)ak*=1.3}
+  if((d.ab==='クォークチャージ'&&(ter==='el'||d.on))||(d.ab==='こだいかっせい'&&(isSun(w)||d.on))){if(bestStat(d,L)===di)dk*=1.3}
+  if(a.item==='band'&&phys&&!isDyn(a))ak*=1.5;
+  if(a.item==='specs'&&!phys&&!isDyn(a))ak*=1.5;
+  if(a.item==='ball'&&/^ピカチュウ/.test(a.n))ak*=2;
+  if(phys&&d.ab==='わざわいのおふだ'&&a.ab!=='わざわいのおふだ')ak*=.75;
+  if(!phys&&d.ab==='わざわいのうつわ'&&a.ab!=='わざわいのうつわ')ak*=.75;
+  if(di===2&&a.ab==='わざわいのつるぎ'&&d.ab!=='わざわいのつるぎ')dk*=.75;
+  if(di===4&&a.ab==='わざわいのたま'&&d.ab!=='わざわいのたま')dk*=.75;
+  if(dab==='あついしぼう'&&(mv.t==='fi'||mv.t==='ic'))ak*=.5;
+  if((dab==='たいねつ'||dab==='すいほう')&&mv.t==='fi')ak*=.5;
+  if(di===2&&dab==='ファーコート')dk*=2;
+  if(di===2&&dab==='くさのけがわ'&&ter==='gr')dk*=1.5;
+  if(di===2&&dab==='ふしぎなうろこ'&&d.st)dk*=1.5;
+  if(di===4&&d.item==='vest')dk*=1.5;
+  if(d.item==='evio')dk*=1.5;
+  const dt=defTypes(d);
+  if(w==='sand'&&di===4&&dt.includes('ro'))dk*=1.5;
+  if(w==='snow'&&di===2&&dt.includes('ic'))dk*=1.5;
+  A=Math.max(1,Math.floor(A*ak));D=Math.max(1,Math.floor(D*dk));
+  // --- 本体 ---
+  const base=Math.floor(Math.floor(Math.floor(2*L/5+2)*pow*A/D)/50)+2;
+  let stab=1;const adapt=a.ab==='てきおうりょく';
+  if(tera==='sl'){stab=ot.includes(mv.t)?2:1.2}
+  else if(tera&&tera===mv.t)stab=ot.includes(mv.t)?(adapt?2.25:2):(adapt?2:1.5);
+  else if(ot.includes(mv.t))stab=adapt?2:1.5;
+  if(mv.kind==='z'&&!ot.includes(mv.t)&&!(tera===mv.t))stab=1;
+  let wm=1;const wA=(a.ab==='メガソーラー'&&!w)?'sun':w;
+  if(isSun(wA))wm=mv.t==='fi'?1.5:mv.t==='wa'?.5:1;
+  if(isRain(wA))wm=mv.t==='wa'?1.5:mv.t==='fi'?.5:1;
+  const spread=F.dbl&&mv.f.includes('s')?.75:1;
+  const defSide=aSide==='me'?'op':'me';
+  const scrT=F.scr[defSide];
+  const scr=scrT&&!F.crit&&(scrT==='aur'||(scrT==='ref'&&phys)||(scrT==='lsc'&&!phys));
+  const maxHP=stat(d,0,L),hp=curHP(d,L),full=(d.hp??100)>=100;
+  let fin=1;
+  if(scr)fin*=F.dbl?2732/4096:.5;
+  if(F.fg[defSide])fin*=.75;
+  if(full&&(dab==='マルチスケイル'||dab==='ファントムガード'))fin*=.5;
+  if(full&&dab==='テラスシェル'&&e>=1){e=.5;why.push('テラスシェル')}
+  if(e>1&&['ハードロック','フィルター','プリズムアーマー'].includes(dab==='プリズムアーマー'?'プリズムアーマー':dab))fin*=.75;
+  if(dab==='こおりのりんぷん'&&!phys)fin*=.5;
+  if(dab==='もふもふ'&&mv.f.includes('c'))fin*=.5;
+  if(dab==='もふもふ'&&mv.t==='fi')fin*=2;
+  if(dab==='パンクロック'&&mv.f.includes('u'))fin*=.5;
+  if(a.ab==='ブレインフォース'&&e>1)fin*=1.25;
+  if(a.ab==='いろめがね'&&e<1&&e>0)fin*=2;
+  if(a.item==='orb')fin*=1.3;
+  if(a.item==='belt'&&e>1)fin*=1.2;
+  if(isDyn(d)&&['きょじゅうざん','きょじゅうだん','ダイマックスほう'].includes(mv.base))fin*=2;
+  const crit=F.crit?(a.ab==='スナイパー'?2.25:1.5):1;
+  const rolls=[];
+  for(let r=85;r<=100;r++){
+    let x=base;
+    x=Math.floor(x*spread);
+    x=Math.floor(x*wm);
+    x=Math.floor(x*crit);
+    x=Math.floor(x*r/100);
+    x=Math.floor(x*stab);
+    x=Math.floor(x*e);
+    if(a.st==='brn'&&phys&&a.ab!=='こんじょう'&&mv.base!=='からげんき')x=Math.floor(x*.5);
+    x=Math.floor(x*fin);
+    rolls.push(e>0?Math.max(1,x):0);
+  }
+  if(a.pw==='z'&&d.prot)why.push('まもる貫通(1/4)');
+  return{mv,rolls,hp,maxHP,e,min:rolls[0],max:rolls[15],why};
+}
+function koText(rolls,hp){
+  if(rolls[15]<=0)return['ダメージなし','k3'];
+  let dist=new Map([[0,1]]);
+  for(let n=1;n<=4;n++){
+    const nd=new Map();for(const[s,c]of dist)for(const r of rolls){const k=s+r;nd.set(k,(nd.get(k)||0)+c)}
+    dist=nd;let tot=0,ok=0;for(const[s,c]of dist){tot+=c;if(s>=hp)ok+=c}
+    if(ok>0){const p=ok/tot,k=n===1?'k1':n===2?'k2':'k3';return p===1?[`確定${n}発`,k]:[`乱数${n}発 (${p<0.001?'0.1%未満':(p*100).toFixed(1)+'%'})`,k]}
+  }
+  return[`確定${Math.ceil(hp/rolls[0])}発`,'k3'];
+}
+
+/* ================= 状態 ================= */
+const KEY='dmgcalc-v1';
+function autoMoves(d){
+  const phys=d.b[1]>=d.b[3],cat=phys?'P':'S';
+  const ok=(n,m)=>m.p>=60&&m.p<=130&&m.pr===0&&!m.f.includes('r')&&!['ギガインパクト','はかいこうせん','ふんか','しおふき','ドラゴンエナジー','オーバーヒート','リーフストーム','りゅうせいぐん','サイコブースト','ばかぢから','インファイト','すてみタックル'].includes(n);
+  const pool=Object.entries(MV).filter(([n,m])=>m.c===cat&&ok(n,m));
+  const out=[];
+  for(const t of d.t){const c=pool.filter(([,m])=>m.t===t).sort((x,y)=>y[1].p-x[1].p);if(c[0])out.push(c[0][0])}
+  const cover=['じしん','ストーンエッジ','れいとうビーム','10まんボルト','かえんほうしゃ','シャドーボール','きあいだま','アイアンヘッド','じゃれつく','ムーンフォース','かみくだく','あくのはどう','インファイト','ドレインパンチ','ヘドロばくだん','エナジーボール','とんぼがえり'];
+  for(const n of cover){if(out.length>=4)break;const m=MV[n];if(m&&m.c===cat&&!d.t.includes(m.t)&&!out.includes(n))out.push(n)}
+  while(out.length<4)out.push('');
+  return out.slice(0,4);
+}
+function blank(){return{n:'カスタム',t:['no',''],b:[80,80,80,80,80,80],iv:[31,31,31,31,31,31],nat:'none',sp:[0,0,0,0,0,0],item:'',tera:'',teraT:'',mv:['','','',''],rk:[0,0,0,0,0],st:'',ab:'',on:false,form:'',pw:'',dlv:10,hp:100}}
+function mk(name,side){
+  const d=DEX[name],m=blank();
+  Object.assign(m,{n:name,t:[...d.t,''].slice(0,2),b:[...d.b],ab:d.ab[0]||'',mv:d.mv?[...d.mv]:autoMoves(d)});
+  if(side==='op')m.sp=[...ASSUME[S.assume]];
+  m.teraT=m.t[0];
+  return m;
+}
+function norm(m){
+  if(!m)return null;const b=blank();
+  if(m.ev&&!m.sp){m.sp=m.ev.map(ev2sp);delete m.ev}
+  for(const k of Object.keys(b))if(m[k]===undefined)m[k]=b[k];
+  if(m.burn){m.st='brn';delete m.burn}
+  if(m.ev){m.sp=m.ev.map(ev2sp);delete m.ev}
+  if(!m.teraT)m.teraT=m.tera||m.t[0];
+  while(m.rk.length<5)m.rk.push(0);
+  if(!m.ab&&DEX[m.n])m.ab=DEX[m.n].ab[0]||'';
+  return m;
+}
+const S={L:50,sel:{me:0,op:0},addTo:'op',assume:'none',edit:null,
+  F:{weather:'',terrain:'',crit:false,dbl:false,help:false,tr:false,scr:{me:'',op:''},tw:{me:false,op:false},fg:{me:false,op:false}},
+  me:[null,null,null,null,null,null],op:[null,null,null,null,null,null]};
+function preset(name,o){const m=mk(name,'me');if(o.ev){o.sp=o.ev.map(ev2sp);delete o.ev}Object.assign(m,o);if(o.tera)m.teraT=o.tera;return m}
+function seed(){
+  S.assume='none';
+  S.me=[
+    preset('ガブリアス',{nat:'youki',ev:[4,252,0,0,0,252],item:'band',ab:'さめはだ',mv:['じしん','げきりん','ストーンエッジ','アイアンヘッド']}),
+    preset('ハバタクカミ',{nat:'hikaeme',ev:[4,0,0,252,0,252],item:'specs',ab:'こだいかっせい',mv:['ムーンフォース','シャドーボール','10まんボルト','テラバースト'],tera:'fa'}),
+    preset('ドラパルト',{nat:'youki',ev:[4,252,0,0,0,252],mv:['ドラゴンアロー','ゴーストダイブ','ほのおのパンチ','とんぼがえり']}),
+    preset('ミミッキュ',{nat:'ijippari',ev:[212,252,0,0,44,0],mv:['じゃれつく','シャドークロー','かげうち','ウッドハンマー']}),
+    preset('サーフゴー',{nat:'hikaeme',ev:[252,0,4,252,0,0],mv:['ゴールドラッシュ','シャドーボール','ラスターカノン','きあいだま']}),
+    preset('ウーラオス(いちげき)',{nat:'ijippari',ev:[4,252,0,0,0,252],mv:['あんこくきょうだ','インファイト','とんぼがえり','ふいうち']})
+  ];
+  S.op=[mk('カイリュー','op'),mk('ミライドン','op'),mk('ランドロス(れいじゅう)','op'),mk('ガオガエン','op'),null,null];
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
+function load(){
+  try{
+    const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return false;
+    const okM=m=>m===null||(m&&Array.isArray(m.t)&&Array.isArray(m.b)&&m.b.length===6&&(Array.isArray(m.ev)||Array.isArray(m.sp))&&Array.isArray(m.mv)&&Array.isArray(m.rk));
+    if(!Array.isArray(j.me)||!Array.isArray(j.op)||j.me.length!==6||j.op.length!==6||!j.me.every(okM)||!j.op.every(okM))return false;
+    S.L=+j.L||50;S.sel=j.sel||{me:0,op:0};S.addTo=j.addTo||'op';S.assume=j.assume||'none';
+    S.me=j.me.map(norm);S.op=j.op.map(norm);
+    if(j.F)S.F=Object.assign(S.F,j.F);
+    else{S.F.weather=j.weather||'';S.F.crit=!!j.crit;if(j.scr)S.F.scr=j.scr}
+    return true;
+  }catch(e){return false}
+}
+
+/* ================= あいまい検索 ================= */
+const SMALL={'ァ':'ア','ィ':'イ','ゥ':'ウ','ェ':'エ','ォ':'オ','ッ':'ツ','ャ':'ヤ','ュ':'ユ','ョ':'ヨ','ヮ':'ワ','ヵ':'カ','ヶ':'ケ'};
+function kn(x){
+  let s=String(x).normalize('NFKC').replace(/[\u3041-\u3096]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60));
+  s=s.normalize('NFD').replace(/[\u3099\u309A]/g,'').normalize('NFC');
+  return s.replace(/[ァィゥェォッャュョヮヵヶ]/g,c=>SMALL[c]).replace(/[ー\-・\s()（）]/g,'').toLowerCase();
+}
+const KNI=new Map();const kx=n=>{let v=KNI.get(n);if(v===undefined){v=kn(n);KNI.set(n,v)}return v};
+function fuzzy(list,q,limit){
+  const qn=kn(q);if(!qn)return[];
+  const hit=list.filter(n=>kx(n).includes(qn));
+  hit.sort((a,b)=>(kx(a)===qn?0:kx(a).startsWith(qn)?1:2)-(kx(b)===qn?0:kx(b).startsWith(qn)?1:2)||a.length-b.length);
+  return limit?hit.slice(0,limit):hit;
+}
+function resolve(obj,q){q=String(q).trim();if(!q)return'';if(obj[q])return q;const h=fuzzy(Object.keys(obj),q,1);return h[0]||null}
+
+/* ================= 描画 ================= */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const chip=t=>TYPES[t]?`<span class="chip" style="background:${TYPES[t][1]}">${TYPES[t][0]}</span>`:'';
+const dots=t=>`<i>${t.map(x=>`<s style="background:${TYPES[x][1]}"></s>`).join('')}</i>`;
+const act=side=>S[side][S.sel[side]];
+const dn=m=>{const v=view(m);return v._f?v._f.n:m.n};
+function tags(m){
+  const v=view(m),o=[];
+  if(v._f)o.push(v._f.n);
+  if(m.pw==='dyn')o.push('ダイマックス');if(m.pw==='gmax')o.push('キョダイマックス');if(m.pw==='z')o.push('Zわざ');
+  if(m.tera)o.push('テラス'+TYPES[m.tera][0]);
+  return o.map(x=>`<span class="tag">${esc(x)}</span>`).join('');
+}
+function chipsOf(m){const v=view(m);return `<span class="chips">${v.t.map(chip).join('')}${tags(m)}</span>`}
+function renderSlots(side){
+  $('slots-'+side).innerHTML=S[side].map((m,i)=>{
+    if(!m)return `<div class="slot empty">空き</div>`;
+    const sp=speedOf(m,side,effF());
+    return `<button class="slot" data-act="pick" data-side="${side}" data-i="${i}" aria-pressed="${S.sel[side]===i}">
+      <span class="nm">${esc(view(m)._f?view(m)._f.n:m.n)}</span>${chipsOf(m)}<span class="sp">素早 <b>${sp.v}</b></span><span class="lead">先発</span>
+      <span class="x" role="button" aria-label="削除" data-act="del" data-side="${side}" data-i="${i}">×</span></button>`;
+  }).join('');
+}
+function renderPlist(){
+  const q=$('q').value.trim();
+  const names=q?fuzzy(Object.keys(DEX),q,150):POP;
+  let h=names.map(n=>`<button class="pk" data-act="add" data-n="${esc(n)}">${dots(DEX[n].t)}${esc(n)} <small>${DEX[n].b[5]}</small></button>`).join('');
+  if(q){const fm=fuzzy(Object.keys(FORMBASE),q,40);
+    h+=fm.map(f=>{const fo=FORMBASE[f];return `<button class="pk" data-act="add" data-n="${esc(fo.base)}" data-form="${esc(f)}">${dots(fo.t)}${esc(f)} <small>${fo.b[5]}</small></button>`}).join('')}
+  h+=`<button class="pk" data-act="custom">＋カスタム</button>`;
+  if(q&&!names.length&&!fuzzy(Object.keys(FORMBASE),q,1).length)h=`<div class="hint">「${esc(q)}」は見つかりません。カスタムで追加できます。</div>`+h;
+  $('plist').innerHTML=h;
+}
+const QITEMS=[['','なし'],['scarf','スカーフ'],['band','ハチマキ'],['specs','メガネ'],['orb','いのちのたま'],['belt','たつじんのおび'],['vest','チョッキ'],['evio','きせき']];
+function renderQuick(){
+  const col=side=>{
+    const m=act(side);const who=side==='me'?'自分':'相手';
+    if(!m)return `<div class="qcol ${side}"><div class="qh"><b>${who}</b></div><div class="hint">先発を選ぶとここで切り替えられます。</div></div>`;
+    const v=view(m),fs=FORMS[m.n]||[],sp=speedOf(m,side,effF()).v;
+    const b=(act,val,lab,on,extra='')=>`<button class="qb" data-act="${act}" data-side="${side}" data-v="${esc(val)}" aria-pressed="${!!on}"${extra}>${lab}</button>`;
+    const rk=['攻撃','防御','特攻','特防','素早'].map((l,i)=>`<span class="rk${m.rk[i]?' on':''}"><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="-1" aria-label="${l}を下げる">−</button><span>${l} <b>${m.rk[i]>0?'+':''}${m.rk[i]}</b></span><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="1" aria-label="${l}を上げる">＋</button></span>`).join('');
+    return `<div class="qcol ${side}">
+      <div class="qh"><b>${esc(v._f?v._f.n:m.n)}</b>${chipsOf(m)}<span class="sp">素早さ <b>${sp}</b></span></div>
+      ${fs.length?`<div class="qrow"><span class="ql">フォルム</span>${b('q-form','','通常',!m.form)}${fs.map(f=>b('q-form',f.n,esc(f.n),m.form===f.n)).join('')}</div>`:''}
+      <div class="qrow"><span class="ql">ギミック</span>${b('q-tera','',`テラスタル <small>${TYPES[m.teraT||m.t[0]]?TYPES[m.teraT||m.t[0]][0]:''}</small>`,!!m.tera)}
+        <select data-q="teraT" data-side="${side}" aria-label="テラスタイプ">${[...TK,'sl'].map(t=>`<option value="${t}"${(m.teraT||m.t[0])===t?' selected':''}>${TYPES[t][0]}</option>`).join('')}</select>
+        ${b('q-pw','dyn','ダイマックス',m.pw==='dyn')}${GMAX[m.n]?b('q-pw','gmax','キョダイ',m.pw==='gmax'):''}${b('q-pw','z','Zわざ',m.pw==='z')}</div>
+      <div class="qrow"><span class="ql">持ち物</span>${QITEMS.map(([k,l])=>b('q-item',k,l,m.item===k)).join('')}</div>
+      <div class="qrow"><span class="ql">ランク</span>${rk}<button class="qb" data-act="q-rk0" data-side="${side}">リセット</button></div>
+      <div class="qrow"><span class="ql">状態</span>${b('q-st','brn','やけど',m.st==='brn')}${b('q-st','par','まひ',m.st==='par')}${m.ab?b('q-on','',`${esc(m.ab)} 発動`,m.on):''}
+        <span class="ql" style="width:auto;margin-left:6px">HP</span>${[100,75,50,25].map(h=>b('q-hp',h,h+'%',m.hp===h)).join('')}</div>
+    </div>`;
+  };
+  $('quick').innerHTML=`<h3 style="margin:0 0 8px;font-size:15px">対面 <span class="note">タップで切り替えると、素早さとダメージがすぐ再計算されます</span></h3><div class="qgrid">${col('me')}${col('op')}</div>`;
+}
+function ck(side,key,label,on){return `<label class="ck${on?' on':''}"><input type="checkbox" data-ck="${esc(key)}" data-side="${side}"${on?' checked':''}>${label}</label>`}
+function rkStep(side,i,l){const m=act(side);return `<span class="rk${m.rk[i]?' on':''}"><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="-1" aria-label="${l}を下げる">−</button><span>${l} <b>${m.rk[i]>0?'+':''}${m.rk[i]}</b></span><button data-act="q-rk" data-side="${side}" data-i="${i}" data-v="1" aria-label="${l}を上げる">＋</button></span>`}
+function formChecks(side){const m=act(side);return (FORMS[m.n]||[]).map(f=>ck(side,'form:'+f.n,esc(f.n),m.form===f.n)).join('')}
+const SPD_AB=['すいすい','ようりょくそ','すなかき','ゆきかき','サーフテール','かるわざ','はやあし','クォークチャージ','こだいかっせい','スロースタート'];
+function firstSide(){const a=act('me'),b=act('op');if(!a||!b)return'me';const F=effF();const x=speedOf(a,'me',F).v,y=speedOf(b,'op',F).v;if(x===y)return'me';return(F.tr?x<y:x>y)?'me':'op'}
+function speedChecks(){
+  const row=side=>{const m=act(side);if(!m)return'';
+    return `<div class="ckrow ${side}"><span class="who">${esc(dn(m))}</span>${formChecks(side)}${ck(side,'item:scarf','こだわりスカーフ',m.item==='scarf')}${ck(side,'st:par','まひ',m.st==='par')}${ck(side,'tw','おいかぜ',S.F.tw[side])}${SPD_AB.includes(m.ab)?ck(side,'on',esc(m.ab)+' 発動',m.on):''}${rkStep(side,4,'素早')}</div>`};
+  return `<div class="ckbox">${row('me')}${row('op')}<div class="ckrow all">${ck('me','tr','トリックルーム',S.F.tr)}<button class="clr" data-act="clr" data-scope="spd">クリア</button></div></div>`;
+}
+function dmgChecks(aSide,dSide){
+  const a=act(aSide),d=act(dSide);
+  const tera=(side,m)=>ck(side,'tera',`テラスタル <small>${TYPES[m.teraT||m.t[0]]?TYPES[m.teraT||m.t[0]][0]:''}</small>`,!!m.tera);
+  const atk=`<div class="ckrow ${aSide}"><span class="who">攻 ${esc(dn(a))}</span>${formChecks(aSide)}${tera(aSide,a)}${ck(aSide,'item:band','ハチマキ',a.item==='band')}${ck(aSide,'item:specs','メガネ',a.item==='specs')}${ck(aSide,'item:orb','いのちのたま',a.item==='orb')}${ck(aSide,'item:belt','たつじんのおび',a.item==='belt')}${ck(aSide,'st:brn','やけど',a.st==='brn')}${a.ab?ck(aSide,'on',esc(a.ab)+' 発動',a.on):''}${rkStep(aSide,0,'攻撃')}${rkStep(aSide,2,'特攻')}</div>`;
+  const def=`<div class="ckrow ${dSide}"><span class="who">防 ${esc(dn(d))}</span>${formChecks(dSide)}${tera(dSide,d)}${ck(dSide,'item:vest','チョッキ',d.item==='vest')}${ck(dSide,'item:evio','しんかのきせき',d.item==='evio')}${ck(dSide,'scr:ref','リフレクター',S.F.scr[dSide]==='ref')}${ck(dSide,'scr:lsc','ひかりのかべ',S.F.scr[dSide]==='lsc')}${rkStep(dSide,1,'防御')}${rkStep(dSide,3,'特防')}
+    <span class="ql" style="width:auto;margin-left:4px">HP</span>${[100,75,50,25].map(h=>`<button class="qb" data-act="q-hp" data-side="${dSide}" data-v="${h}" aria-pressed="${d.hp===h}">${h}%</button>`).join('')}</div>`;
+  return `<div class="ckbox">${atk}${def}<div class="ckrow all"><button class="clr" data-act="clr" data-scope="dmg-${aSide}">クリア</button></div></div>`;
+}
+function renderSpeed(){
+  const el=$('spd'),F=effF(),a=act('me'),b=act('op');
+  const rows=[];
+  ['me','op'].forEach(side=>S[side].forEach((m,i)=>{if(m)rows.push({side,i,m,s:speedOf(m,side,F),on:S.sel[side]===i})}));
+  rows.sort((x,y)=>F.tr?x.s.v-y.s.v:y.s.v-x.s.v);
+  const mx=Math.max(1,...rows.map(r=>r.s.v));
+  let head='<h3>素早さ</h3>';
+  if(a&&b){
+    const x=speedOf(a,'me',F).v,y=speedOf(b,'op',F).v;
+    const first=x===y?'tie':(F.tr?(x<y?'me':'op'):(x>y?'me':'op'));
+    const lab=first==='tie'?'同速（50%）':first==='me'?'自分が先攻':'相手が先攻';
+    head+=`<div class="verdict"><span style="color:var(--me)">${esc(dn(a))}</span><span class="big" style="color:var(--me)">${x}</span><span class="vs">vs</span><span class="big" style="color:var(--op)">${y}</span><span style="color:var(--op)">${esc(dn(b))}</span><span class="res-tag ${first}">${lab}${F.tr?'（トリックルーム）':''}</span></div>`;
+  }
+  const alt=r=>{const fs=(FORMS[r.m.n]||[]).filter(f=>f.k==='メガ'||f.k==='ゲンシ');if(!fs.length)return'';
+    if(r.m.form)return `<span class="alt">通常時 ${speedOf(Object.assign({},r.m,{form:''}),r.side,F).v}</span>`;
+    return `<span class="alt">${fs.map(f=>esc(f.n.replace(/^メガ/,'メガ').replace(r.m.n,''))+' '+speedOf(Object.assign({},r.m,{form:f.n}),r.side,F).v).join(' / ')}</span>`};
+  if(a&&b)head+=speedChecks();
+  el.innerHTML=head+rows.map(r=>`<div class="srow ${r.side}${r.on?' act':''}"><span class="n"><s></s>${esc(view(r.m)._f?view(r.m)._f.n:r.m.n)}</span><span class="tr"><i style="width:${r.s.v/mx*100}%"></i></span><span class="v"><b>${r.s.v}</b>${r.s.notes.length?` <small>${esc(r.s.notes.join('・'))}</small>`:''}${alt(r)}</span></div>`).join('')+
+    `<div class="note" style="margin-top:6px">${F.tr?'トリックルーム中は遅い順に並びます。':'速い順。'}濃いバーが先発。スカーフ・おいかぜ・まひ・ランク・すいすい等の特性を反映。</div>`;
+}
+function statLine(m){const v=view(m),n=NAT[m.nat]||NAT.none;
+  return `<div class="stats">${SN.map((s,i)=>`<div><small>${s}</small><b class="${n[1]===i?'up':n[2]===i?'dn':''}">${stat(v,i,S.L)}</b></div>`).join('')}</div>`}
+function renderSummary(side){
+  const m=act(side),el=$('sum-'+side),who=side==='me'?'自分':'相手';
+  if(!m){el.innerHTML=`<h3><span>${who}の先発</span></h3><div class="hint">手持ちを選ぶか、サイドバーから追加してください。</div>`;return}
+  const v=view(m),ex=[];
+  if(m.ab)ex.push('特性 '+m.ab+(m.on?'（発動）':''));if(m.item)ex.push(ITEMS[m.item]);
+  if(m.st)ex.push(m.st==='brn'?'やけど':'まひ');if(m.hp<100)ex.push('HP '+m.hp+'%');
+  const rk=['攻','防','特攻','特防','素早'].map((l,i)=>m.rk[i]?`${l}${m.rk[i]>0?'+':''}${m.rk[i]}`:'').filter(Boolean);
+  el.innerHTML=`<h3><span>${who}の先発</span><span>${esc(v._f?v._f.n:m.n)}</span>${chipsOf(m)}</h3>${statLine(m)}
+    <div class="note">${[...ex,...rk].map(esc).join(' / ')||'持ち物・補正なし'}</div>
+    <div style="margin-top:8px"><button class="btn" data-act="edit" data-side="${side}">${S.edit===side?'編集を閉じる':'編集'}</button></div>`;
+}
+function renderRes(side){
+  const dSide=side==='me'?'op':'me',a=act(side),d=act(dSide),el=$('res-'+side);
+  const fs=firstSide(),isFirst=fs===side;
+  el.style.order=isFirst?0:1;
+  const title=`<h3>${a&&d?`<span class="order${isFirst?'':' second'}">${isFirst?'先攻':'後攻'}</span>`:''}<span class="who">${side==='me'?'自分 → 相手':'相手 → 自分'}</span>${a&&d?`<span class="note">${esc(dn(a))} → ${esc(dn(d))}</span>`:''}</h3>`;
+  if(!a||!d){el.innerHTML=title+`<div class="hint">両方の先発を選ぶと結果が表示されます。</div>`;return}
+  const F=effF();
+  const rows=a.mv.map(n=>n&&MV[n]?{n,r:calc(a,d,n,F,side)}:null).filter(x=>x&&x.r);
+  const best=rows.length?Math.max(...rows.map(x=>x.r.rolls[7])):0;
+  const r0=rows[0]&&rows[0].r;
+  el.innerHTML=title+dmgChecks(side,dSide)+`<div class="note" style="margin-bottom:4px">${esc(dn(d))} HP ${r0?(r0.hp<r0.maxHP?r0.hp+' / '+r0.maxHP:r0.maxHP):stat(view(d),0,S.L)}</div>`+
+    (rows.map(({n,r})=>{
+      const mv=r.mv,pmin=r.min/r.hp*100,pmax=r.max/r.hp*100,[ko,kc]=koText(r.rolls,r.hp);
+      const ef=r.e===0?'<span class="eff nv">無効</span>':r.e>1?`<span class="eff se">抜群 ×${r.e}</span>`:r.e<1?`<span class="eff rs">いまひとつ ×${r.e}</span>`:'';
+      const nm=mv.kind?`${esc(mv.name)} <span class="cat">(${esc(n)})</span>`:esc(n);
+      return `<div class="mv"><div class="mvh"><span class="mvn">${nm}</span>${chip(mv.t)}<span class="cat">${mv.c==='P'?'物理':'特殊'} ${Math.round(mv.p)}${mv.pr?` 優先${mv.pr>0?'+':''}${mv.pr}`:''}</span>${ef}${r.rolls[7]===best&&best>0&&rows.length>1?'<span class="best">最大</span>':''}</div>
+        <div class="barx"><i style="width:${Math.min(100,pmin)}%"></i><b style="width:${Math.max(0,Math.min(100,pmax)-Math.min(100,pmin))}%"></b></div>
+        <div class="mvn2"><span class="pct">${pmin.toFixed(1)}〜${pmax.toFixed(1)}%</span><span>${r.min}〜${r.max}</span><span class="ko ${kc}">${ko}</span>${r.why.length?`<span class="why">${esc(r.why.join('・'))}</span>`:''}</div></div>`;
+    }).join('')||`<div class="hint">技が設定されていません。編集から技を選んでください。</div>`);
+}
+function renderEditor(side){
+  const el=$('edit-'+side),m=act(side);
+  if(S.edit!==side||!m){el.innerHTML='';return}
+  const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
+  const d=DEX[m.n],fs=FORMS[m.n]||[],v=view(m);
+  const own=[...new Set([...(d?d.ab:[]),...(v._f?[v._f.ab]:[])].filter(Boolean))];
+  const others=AB_FX.filter(x=>!own.includes(x));
+  const total=m.sp.reduce((a,b)=>a+b,0);
+  const canG=!!GMAX[m.n];
+  el.innerHTML=`<div class="ed" data-side="${side}">
+    <div class="row"><label>ポケモン <input type="text" list="dl" data-f="name" value="${esc(m.n)}" style="width:12em"></label>
+      ${fs.length?`<label>フォルム <select data-f="form">${opt('','通常',!m.form)}${fs.map(f=>opt(f.n,f.n+'（'+f.k+'）',m.form===f.n)).join('')}</select></label>`:''}</div>
+    <div class="row"><label>特性 <select data-f="ab">${opt('','（なし）',!m.ab)}<optgroup label="このポケモン">${own.map(x=>opt(x,x,m.ab===x)).join('')}</optgroup><optgroup label="その他（計算に影響）">${others.map(x=>opt(x,x,m.ab===x)).join('')}</optgroup></select></label>
+      <label title="もうか等のHP条件・こんじょう等の状態条件・こだいかっせい等の手動発動"><input type="checkbox" data-f="on"${m.on?' checked':''}> 特性発動中</label></div>
+    <details><summary>タイプ・種族値・個体値を直接編集（カスタム）</summary>
+      <div class="row" style="margin:8px 0"><label>タイプ1 <select data-f="t0">${TK.map(t=>opt(t,TYPES[t][0],m.t[0]===t)).join('')}</select></label>
+      <label>タイプ2 <select data-f="t1">${opt('','なし',!m.t[1])}${TK.map(t=>opt(t,TYPES[t][0],m.t[1]===t)).join('')}</select></label></div>
+      <div class="gl">種族値</div><div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="1" max="255" data-f="b" data-i="${i}" value="${m.b[i]}"></label>`).join('')}</div>
+      <div class="gl" style="margin-top:6px">個体値</div><div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="0" max="31" data-f="iv" data-i="${i}" value="${m.iv[i]}"></label>`).join('')}</div>
+    </details>
+    <div class="row"><label>性格 <select data-f="nat">${Object.entries(NAT).map(([k,x])=>opt(k,x[0],m.nat===k)).join('')}</select></label>
+      <label>持ち物 <select data-f="item">${Object.entries(ITEMS).map(([k,x])=>opt(k,x,m.item===k)).join('')}</select></label></div>
+    <div class="row"><label>テラスタイプ <select data-f="teraT">${[...TK,'sl'].map(t=>opt(t,TYPES[t][0],(m.teraT||m.t[0])===t)).join('')}</select></label>
+      <label><input type="checkbox" data-f="teraOn"${m.tera?' checked':''}> テラスタル中</label>
+      <label>技の強化 <select data-f="pw">${opt('','なし',!m.pw)}${opt('dyn','ダイマックス',m.pw==='dyn')}${canG?opt('gmax','キョダイマックス',m.pw==='gmax'):''}${opt('z','Zわざ',m.pw==='z')}</select></label>
+      ${isDyn(m)?`<label>ダイマックスLv <select data-f="dlv">${[...Array(11)].map((_,i)=>opt(i,i,(m.dlv??10)===i)).join('')}</select></label>`:''}</div>
+    <div class="row"><label>状態 <select data-f="st">${opt('','なし',!m.st)}${opt('brn','やけど',m.st==='brn')}${opt('par','まひ',m.st==='par')}</select></label>
+      <label>現在HP <input type="number" min="1" max="100" data-f="hp" value="${m.hp}" style="width:4.5em">%</label></div>
+    <div><div class="note" style="margin-bottom:4px">能力ポイント（合計 <span id="evt-${side}">${total}</span>/66・1能力32まで）</div>
+      <div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="0" max="32" data-f="sp" data-i="${i}" value="${m.sp[i]}"></label>`).join('')}</div></div>
+    <div><div class="note" style="margin-bottom:4px">技（全${Object.keys(MV).length}種から検索）</div>
+      <div class="mvsel">${[0,1,2,3].map(i=>`<input type="text" list="dlm" data-f="mv" data-i="${i}" value="${esc(m.mv[i]||'')}" placeholder="技${i+1}" aria-label="技${i+1}">`).join('')}</div></div>
+    <div class="row">${['攻撃','防御','特攻','特防','素早'].map((l,i)=>`<label>${l} <select data-f="rk" data-i="${i}">${RANKS.map(r=>opt(r,(r>0?'+':'')+r,m.rk[i]===r)).join('')}</select></label>`).join('')}</div>
+  </div>`;
+}
+function renderTop(){
+  const F=S.F;$('g-L').value=S.L;
+  $('f-weather').value=F.weather;$('f-terrain').value=F.terrain;
+  ['crit','dbl','help','tr'].forEach(k=>$('f-'+k).checked=!!F[k]);
+  ['me','op'].forEach(s=>{$('f-scr-'+s).value=F.scr[s];$('f-tw-'+s).checked=!!F.tw[s];$('f-fg-'+s).checked=!!F.fg[s]});
+  $('g-assume').value=S.assume;
+  const au=effF().auto;$('f-auto').textContent=au.length?'特性で自動設定: '+au.join('、'):'';$('f-auto').hidden=!au.length;
+  document.querySelectorAll('[data-act=addto]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.addTo)));
+}
+function update(){renderTop();['me','op'].forEach(s=>{renderSlots(s);renderSummary(s);renderRes(s)});renderSpeed();save()}
+function full(){update();renderEditor('me');renderEditor('op')}
+
+/* ================= 操作 ================= */
+function addMon(name,form){
+  const side=S.addTo;if(!DEX[name])return;
+  let i=S[side].findIndex(x=>!x);if(i<0)i=S.sel[side];
+  const m=mk(name,side);
+  if(form&&FORMBASE[form]){m.form=form;m.ab=FORMBASE[form].ab;if(FORMBASE[form].k==='メガ')m.item=''}
+  S[side][i]=m;S.sel[side]=i;full();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const a=t.dataset.act,side=t.dataset.side,i=+t.dataset.i;
+  if(a==='pick'){S.sel[side]=i;full()}
+  else if(a==='del'){e.stopPropagation();S[side][i]=null;if(S.sel[side]===i){const j=S[side].findIndex(x=>x);S.sel[side]=j<0?0:j}if(S.edit===side&&!act(side))S.edit=null;full()}
+  else if(a==='add')addMon(t.dataset.n,t.dataset.form);
+  else if(a==='custom'){const s2=S.addTo;let k=S[s2].findIndex(x=>!x);if(k<0)k=S.sel[s2];S[s2][k]=blank();S.sel[s2]=k;S.edit=s2;full()}
+  else if(a==='clear-op'){S.op=[null,null,null,null,null,null];S.sel.op=0;if(S.edit==='op')S.edit=null;full()}
+  else if(a==='addto'){S.addTo=t.dataset.v;renderTop();save()}
+  else if(a==='edit'){S.edit=S.edit===side?null:side;full()}
+  else if(a==='clr'){
+    const sc=t.dataset.scope,base=m=>{m.form='';m.ab=DEX[m.n]?DEX[m.n].ab[0]||'':m.ab};
+    if(sc==='spd'){
+      for(const sd of ['me','op']){const m=act(sd);if(!m)continue;if(m.form)base(m);if(m.item==='scarf')m.item='';if(m.st==='par')m.st='';m.rk[4]=0;if(SPD_AB.includes(m.ab))m.on=false;S.F.tw[sd]=false}
+      S.F.tr=false;
+    }else{
+      const as=sc.slice(4),ds=as==='me'?'op':'me',x=act(as),y=act(ds);
+      if(x){if(x.form)base(x);x.tera='';if(['band','specs','orb','belt'].includes(x.item))x.item='';if(x.st==='brn')x.st='';x.on=false;x.rk[0]=0;x.rk[2]=0}
+      if(y){if(y.form)base(y);y.tera='';if(['vest','evio'].includes(y.item))y.item='';y.rk[1]=0;y.rk[3]=0;y.hp=100}
+      S.F.scr[ds]='';
+    }
+    S.edit?full():update();
+  }
+  else if(a.startsWith('q-')){
+    const m=act(side);if(!m)return;const v=t.dataset.v;
+    if(a==='q-form'){m.form=v;const fo=(FORMS[m.n]||[]).find(x=>x.n===v);m.ab=fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');if(fo&&fo.k==='メガ')m.item=''}
+    else if(a==='q-tera')m.tera=m.tera?'':(m.teraT||m.t[0]);
+    else if(a==='q-pw')m.pw=m.pw===v?'':v;
+    else if(a==='q-item')m.item=v;
+    else if(a==='q-rk')m.rk[i]=Math.max(-6,Math.min(6,(m.rk[i]||0)+(+v)));
+    else if(a==='q-rk0')m.rk=[0,0,0,0,0];
+    else if(a==='q-st')m.st=m.st===v?'':v;
+    else if(a==='q-on')m.on=!m.on;
+    else if(a==='q-hp')m.hp=+v;
+    if(S.edit===side)full();else update();
+  }
+});
+function onField(e){
+  const t=e.target,id=t.id,F=S.F;
+  if(id==='g-L'){S.L=+t.value;update();return}
+  if(id==='g-assume'){S.assume=t.value;save();return}
+  if(id==='q'){if(e.type==='input')renderPlist();return}
+  if(id&&id.startsWith('f-')){
+    const k=id.slice(2);
+    if(k==='weather'||k==='terrain')F[k]=t.value;
+    else if(['crit','dbl','help','tr'].includes(k))F[k]=t.checked;
+    else{const[g,s]=k.split('-');if(g==='scr')F.scr[s]=t.value;else F[g][s]=t.checked}
+    update();return;
+  }
+  const f=t.dataset.f;if(!f)return;
+  const side=t.closest('.ed').dataset.side,m=act(side);if(!m)return;
+  const i=+t.dataset.i;
+  if(f==='name'){
+    if(e.type!=='change')return;
+    const n=resolve(DEX,t.value);
+    if(n&&DEX[n]){const nm=mk(n,side);['nat','sp','iv','item','st','hp'].forEach(k=>nm[k]=m[k]);S[side][S.sel[side]]=nm;full()}
+    else{m.n=n||m.n;update()}
+    return;
+  }
+  if(f==='mv'){
+    if(e.type!=='change')return;
+    const n=resolve(MV,t.value);
+    if(n!==null)m.mv[i]=n;t.value=m.mv[i]||'';
+    update();return;
+  }
+  if(f==='form'){m.form=t.value;const fo=(FORMS[m.n]||[]).find(x=>x.n===m.form);m.ab=fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');full();return}
+  if(f==='pw'){m.pw=t.value;full();return}
+  if(f==='t0')m.t[0]=t.value;
+  else if(f==='t1')m.t[1]=t.value;
+  else if(f==='b')m.b[i]=Math.max(1,Math.min(255,parseInt(t.value)||1));
+  else if(f==='iv')m.iv[i]=Math.max(0,Math.min(31,parseInt(t.value)||0));
+  else if(f==='sp'){
+    let x=Math.max(0,Math.min(32,parseInt(t.value)||0));
+    const others=m.sp.reduce((a,b,k)=>k===i?a:a+b,0);x=Math.min(x,Math.max(0,66-others));
+    m.sp[i]=x;if(e.type==='change')t.value=x;
+    const tt=$('evt-'+side);if(tt)tt.textContent=m.sp.reduce((a,b)=>a+b,0);
+  }
+  else if(f==='hp'){m.hp=Math.max(1,Math.min(100,parseInt(t.value)||100))}
+  else if(['nat','item','ab','st'].includes(f))m[f]=t.value;
+  else if(f==='teraT'){m.teraT=t.value;if(m.tera)m.tera=t.value}
+  else if(f==='teraOn')m.tera=t.checked?(m.teraT||m.t[0]):'';
+  else if(f==='dlv')m.dlv=+t.value;
+  else if(f==='rk')m.rk[i]=+t.value;
+  else if(f==='on')m.on=t.checked;
+  update();
+}
+document.addEventListener('change',e=>{
+  const c=e.target.dataset&&e.target.dataset.ck;
+  if(c){
+    const side=e.target.dataset.side,on=e.target.checked,m=act(side);
+    if(c==='tr')S.F.tr=on;
+    else if(c==='tw')S.F.tw[side]=on;
+    else if(c.startsWith('scr:'))S.F.scr[side]=on?c.slice(4):'';
+    else if(m){
+      if(c.startsWith('form:')){const fn=c.slice(5),fo=(FORMS[m.n]||[]).find(x=>x.n===fn);m.form=on?fn:'';m.ab=on&&fo?fo.ab:(DEX[m.n]?DEX[m.n].ab[0]||'':'');if(on&&fo&&fo.k==='メガ')m.item=''}
+      else if(c.startsWith('item:'))m.item=on?c.slice(5):'';
+      else if(c.startsWith('st:'))m.st=on?c.slice(3):'';
+      else if(c==='tera')m.tera=on?(m.teraT||m.t[0]):'';
+      else if(c==='on')m.on=on;
+    }
+    S.edit?full():update();return;
+  }
+  const q=e.target.dataset&&e.target.dataset.q;
+  if(q==='teraT'){const m=act(e.target.dataset.side);if(m){m.teraT=e.target.value;if(m.tera)m.tera=m.teraT;S.edit?full():update()}return}
+  onField(e);
+});
+document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(e.target.id==='q'||['sp','b','iv','hp'].includes(f))onField(e)});
+
+/* ================= 起動 ================= */
+(function(){
+  const fill=(id,o)=>{$(id).innerHTML=Object.entries(o).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')};
+  fill('f-scr-me',SCREENS);fill('f-scr-op',SCREENS);
+  $('dl').innerHTML=Object.keys(DEX).map(n=>`<option value="${esc(n)}">`).join('');
+  $('dlm').innerHTML=Object.keys(MV).sort().map(n=>`<option value="${esc(n)}">`).join('');
+  $('foot').textContent=`基準: ポケモンチャンピオンズ（Lv50・個体値31固定・能力ポイント合計66/1能力32まで・技の威力調整を反映）。チャンピオンズにないものは直近の世代の仕様。収録: ポケモン${Object.keys(DEX).length}種（フォルム含む）・技${Object.keys(MV).length}種・メガシンカ等${Object.values(FORMS).flat().length}・キョダイマックス${Object.keys(GMAX).length}・専用Zわざ${ZSIG.length}。種族値・タイプ・特性・技はPokémon Showdownの公開データとPokeAPIの日本語名で照合済み。技の習得可否は判定しません。初期の手持ちはサンプルです。`;
+  if(!load())seed();
+  renderPlist();full();
+})();
+</script>
+
+</body>
+</html>
