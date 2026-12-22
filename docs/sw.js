@@ -1,7 +1,7 @@
 /* Service worker: works offline after the first visit.
    The page is fetched network-first (so updates arrive when online), everything else cache-first.
-   e5acd4d428 is replaced by build.py with a hash of the app files, so a new build replaces the old cache. */
-const CACHE = 'dmgcalc-e5acd4d428';
+   f02f5345c3 is replaced by build.py with a hash of the app files, so a new build replaces the old cache. */
+const CACHE = 'dmgcalc-f02f5345c3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

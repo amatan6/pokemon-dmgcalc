@@ -117,13 +117,20 @@ mvno = {n: B36[i // 36] + B36[i % 36] for i, n in enumerate(moves)}
 for n in dex:
     if n not in learn: errs.append(('learnset', n))
 lrn = [('C' if learn.get(n, ['-', ''])[0] == 'C' else '-') + ''.join(mvno[move_ids[m]] for m in learn.get(n, ['-', ''])[1].split(',') if m) for n in dex]
+# ---------- move traits: recoil, recharge, ... (made by tools/make_movetraits.py) ----------
+traits = []
+for l in lines('move_traits.txt'):
+    i, c = l.split('|')
+    if i in move_ids: traits.append(mvno[move_ids[i]] + c)
+    else: errs.append(('trait', i))
+if not traits: errs.append(('trait', 'data/move_traits.txt is missing'))
 champf = [n for n, v in learn.items() if n not in dex and v[0] == 'C']
 nonjp = [n for n in list(dex) + [f.split('|')[1] for f in forms] if any('a' <= ch.lower() <= 'z' for ch in n) and not _re.search(r'(メガ.*[XYZ]$|ポリゴンZ)', n)]
 
 dexs = '\n'.join(f"{n}|{v['t']}|{v['b']}|{v['ab']}|{v['mv']}" for n, v in dex.items())
 tpl = open(os.path.join(H, 'src', 'template.html'), encoding='utf-8').read()
 for k, v in {'DEX': dexs, 'MOVES': '\n'.join(moves.values()), 'FORMS': '\n'.join(forms),
-             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs), 'LEARN': '\n'.join(lrn), 'CHAMPF': '\n'.join(champf)}.items():
+             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs), 'LEARN': '\n'.join(lrn), 'CHAMPF': '\n'.join(champf), 'TRAIT': '\n'.join(traits)}.items():
     assert '`' not in v and '${' not in v
     tpl = tpl.replace('/*@' + k + '@*/', v)
 open(os.path.join(H, 'dist', 'dmgcalc.html'), 'w', encoding='utf-8').write(tpl)
@@ -147,6 +154,7 @@ print('pwa: docs/ written, cache version', ver)
 print('dex', len(dex), 'moves', len(moves), 'forms', len(forms), 'megas', sum(1 for f in forms if f.split('|')[5] == 'メガ'),
       'gmax', len(gmax), 'ztype', len(zt), 'zsig', len(zs))
 print('champions roster', sum(l[0] == 'C' for l in lrn), '+ forms', len(champf))
+print('move traits', len(traits))
 print('champions move changes applied:', len(champ_applied), champ_applied)
 print('curated dropped (not in dex):', dropped)
 print('validation errors:', errs)
