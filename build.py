@@ -19,7 +19,7 @@ CHAMP = {  # id: (field, value)
     'shadowclaw': {'addf': 'k'}, 'dragonclaw': {'addf': 'k'}, 'crushclaw': {'addf': 'k'}, 'doubleshock': {'addf': 'p'},
     'freezedry': {'rmf': 'e'},
 }
-moves = {}; champ_applied = []
+moves = {}; champ_applied = []; move_ids = {}  # move_ids: Showdown id -> Japanese name
 for l in o['moves'].split('\n'):
     n, t, c, p, f, pr, mid, ns = l.split('|')
     n = N(n); f = '' if f == '-' else f; p = int(p)
@@ -30,6 +30,7 @@ for l in o['moves'].split('\n'):
         if 'addf' in ch and ch['addf'] not in f: f += ch['addf']
         if 'rmf' in ch: f = f.replace(ch['rmf'], '')
         champ_applied.append(n)
+    move_ids[mid] = n
     moves[n] = f"{n}|{t}|{c}|{p}|{f or '-'}|{pr}"
 
 TJ = {'Bug':'むし','Dark':'あく','Dragon':'ドラゴン','Electric':'でんき','Fairy':'フェアリー','Fighting':'かくとう','Fire':'ほのお','Flying':'ひこう','Ghost':'ゴースト','Grass':'くさ','Ground':'じめん','Poison':'どく','Psychic':'エスパー','Rock':'いわ','Steel':'はがね','Water':'みず'}
@@ -109,12 +110,20 @@ for m in moves.values():
     if p[1] not in T or p[2] not in 'PS' or not p[3].isdigit(): errs.append(('move', p[0]))
 for l in gmax:
     if l.split('|')[0] not in dex: errs.append(('gmax', l))
+# ---------- learnsets / Champions roster (made by tools/make_learnsets.py) ----------
+learn = {l.split('|')[0]: l.split('|')[1:] for l in lines('learnsets.txt')}
+B36 = '0123456789abcdefghijklmnopqrstuvwxyz'
+mvno = {n: B36[i // 36] + B36[i % 36] for i, n in enumerate(moves)}
+for n in dex:
+    if n not in learn: errs.append(('learnset', n))
+lrn = [('C' if learn.get(n, ['-', ''])[0] == 'C' else '-') + ''.join(mvno[move_ids[m]] for m in learn.get(n, ['-', ''])[1].split(',') if m) for n in dex]
+champf = [n for n, v in learn.items() if n not in dex and v[0] == 'C']
 nonjp = [n for n in list(dex) + [f.split('|')[1] for f in forms] if any('a' <= ch.lower() <= 'z' for ch in n) and not _re.search(r'(メガ.*[XYZ]$|ポリゴンZ)', n)]
 
 dexs = '\n'.join(f"{n}|{v['t']}|{v['b']}|{v['ab']}|{v['mv']}" for n, v in dex.items())
 tpl = open(os.path.join(H, 'src', 'template.html'), encoding='utf-8').read()
 for k, v in {'DEX': dexs, 'MOVES': '\n'.join(moves.values()), 'FORMS': '\n'.join(forms),
-             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs)}.items():
+             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs), 'LEARN': '\n'.join(lrn), 'CHAMPF': '\n'.join(champf)}.items():
     assert '`' not in v and '${' not in v
     tpl = tpl.replace('/*@' + k + '@*/', v)
 open(os.path.join(H, 'dist', 'dmgcalc.html'), 'w', encoding='utf-8').write(tpl)
@@ -137,6 +146,7 @@ open(os.path.join(W, '.nojekyll'), 'w').close()
 print('pwa: docs/ written, cache version', ver)
 print('dex', len(dex), 'moves', len(moves), 'forms', len(forms), 'megas', sum(1 for f in forms if f.split('|')[5] == 'メガ'),
       'gmax', len(gmax), 'ztype', len(zt), 'zsig', len(zs))
+print('champions roster', sum(l[0] == 'C' for l in lrn), '+ forms', len(champf))
 print('champions move changes applied:', len(champ_applied), champ_applied)
 print('curated dropped (not in dex):', dropped)
 print('validation errors:', errs)

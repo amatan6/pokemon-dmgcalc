@@ -21,6 +21,7 @@ python3 build.py
 | `src/template.html` | 画面・計算エンジン（HTML/CSS/JS）。データは `/*@DEX@*/` などのプレースホルダに埋め込まれる |
 | `build.py` | データの変換・検証・チャンピオンズの技調整・HTMLへの埋め込み |
 | `data/pokedata.json` | ポケモン・フォルム（メガシンカ等）・技。Pokémon Showdown の公開データに PokeAPI の日本語名を付けたもの |
+| `data/learnsets.txt` | 覚える技とチャンピオンズ出場の一覧（`tools/make_learnsets.py` で Pokémon Showdown の公開データから生成） |
 | `data/gmax.txt` | キョダイマックス技（ベース名\|技名\|タイプ） |
 | `data/zmoves.txt` | Zわざ（タイプ別と専用） |
 | `data/curated_pokemon.txt` | 主要ポケモンの初期技構成 |

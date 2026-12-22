@@ -170,11 +170,61 @@ details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
 .qcol select{padding:2px 5px;font-size:12px}
 .srow .v .alt{display:block;font-size:10.5px;color:var(--gold)}
 @media (prefers-reduced-motion:no-preference){.barx i,.barx b,.srow .tr i{transition:width .15s}}
+/* tabs */
+.tabs{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.tabs button{border:0;background:none;padding:8px 20px;font-weight:700;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.edu{display:none;gap:14px;min-width:0;grid-area:edu;align-content:start}
+body[data-tab=edu] .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "edu";max-width:900px}
+body[data-tab=edu] :is(.top,.side,.bot){display:none}
+body[data-tab=edu] .edu{display:grid}
+.edu h3{margin:0;font-size:15px}
+.edu .qrow{margin-top:7px}
+.edu .qb[aria-pressed=true]{background:var(--me);border-color:var(--me);color:#fff}
+.edu .warn{color:var(--op);font-size:12px}
+.edu>.panel>details{margin-top:10px}
+/* 2x2 result counts, also the filter */
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}
+@media (max-width:620px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi button{border:1px solid var(--line);border-left:5px solid var(--k);background:var(--bg);border-radius:8px;padding:5px 9px;text-align:left;line-height:1.35}
+.kpi button[aria-pressed=true]{border-color:var(--k);box-shadow:inset 0 0 0 1px var(--k)}
+.kpi b{font-family:var(--disp);font-size:19px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mute);font-size:11.5px;display:block}
+.kpi em{font-style:normal;font-size:12px;font-weight:700;margin-left:6px}
+.kA{--k:var(--ok)}.kB{--k:var(--me)}.kC{--k:var(--warn)}.kD{--k:var(--op)}
+/* slot reels: rows are created only around the visible window while scrolling */
+.reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px;margin-bottom:5px;font-size:13px}
+.rbox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.rbox::before{content:"";position:absolute;left:0;right:0;top:138px;height:46px;border-block:2px solid var(--gold);pointer-events:none;z-index:2}
+.reel{height:322px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;position:relative;perspective:700px}
+.reel::-webkit-scrollbar{display:none}
+.rin{position:relative}
+.rr{position:absolute;left:0;right:0;height:46px;border:0;border-left:5px solid var(--k,transparent);background:none;text-align:left;padding:3px 7px;line-height:1.3;display:block;width:100%;overflow:hidden}
+.rr.tg{background:var(--bar-bg)}
+.rr .l1,.rr .l2{display:flex;gap:5px;align-items:baseline;white-space:nowrap}
+.rr .l1 b{font-size:13px;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.rr .l1 u{text-decoration:none;font-weight:700;color:var(--k)}
+.rr .l2{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.rr .l2 span:first-child{overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.rr .l2 strong{color:var(--ink);font-size:12px}
+.rr.line{background:var(--ink);color:var(--bg);border-left-color:var(--gold);display:flex;flex-direction:column;justify-content:center;text-align:center}
+.rr.line b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr.line small{font-size:10.5px;opacity:.8}
+.rends{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin:3px 2px}
+/* move table */
+.mt{display:grid}
+.mt>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:6px 4px 6px 8px;border-top:1px solid var(--line);border-left:4px solid transparent;align-items:center}
+.mt>div.set{border-left-color:var(--me)}
+.mt .a{display:flex;gap:5px;align-items:center;flex-wrap:wrap;min-width:0}
+.mt .p{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.mt .barx{height:6px}.mt .barx i{background:var(--me)}
+.mt .ko{text-align:right;font-size:12px}
 </style>
 
 <div class="wrap">
   <header class="bar">
     <h1>ダメ計クイック</h1>
+    <div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="vs" aria-selected="true">対面</button><button role="tab" data-act="tab" data-v="edu" aria-selected="false">育成</button></div>
     <div class="ctl"><label>Lv <select id="g-L"><option value="50">50</option><option value="100">100</option></select></label></div>
   </header>
 
@@ -241,8 +291,41 @@ details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
     </div>
     <p class="note" id="foot"></p>
   </section>
+
+  <section class="edu" id="edu">
+    <div class="panel act me">
+      <div id="eu-mon"></div>
+      <details id="eu-det"><summary>性格・能力ポイント・技・特性を編集</summary><div id="edit-ed"></div></details>
+    </div>
+    <div class="panel">
+      <h3>一撃・素早さスロット</h3>
+      <div class="fgrid" style="margin-top:8px">
+        <label>相手 <select data-eu="pool"><option value="C">チャンピオンズ出場</option><option value="P">定番</option><option value="A">収録すべて</option></select></label>
+        <label>耐久 <select data-eu="bulk"><option value="none">無振り</option><option value="h">HP振り</option><option value="hb">HP＋防御</option><option value="hd">HP＋特防</option></select></label>
+        <label>素早さ <select data-eu="spe"><option value="max">最速</option><option value="full">準速</option><option value="none">無振り</option></select></label>
+        <label>タイプ <select data-eu="type" id="eu-type"></select></label>
+        <label><input type="checkbox" data-eu="mega"> 相手のメガも含む</label>
+        <label><input type="checkbox" data-eu="scarf"> 相手スカーフ</label>
+      </div>
+      <div class="kpi" id="eu-kpi"></div>
+      <div class="row" style="margin-bottom:10px"><button class="btn" data-act="eu-base" id="eu-base"></button>
+        <input type="search" id="eu-find" list="dl" placeholder="名前で探してそこまで回す" autocomplete="off" style="flex:1;min-width:10em"></div>
+      <div class="reels">
+        <div><div class="rhead"><b>一撃ライン</b><button class="btn" data-act="eu-home" data-v="ko">ラインへ</button></div>
+          <div class="rends"><span>↑ 余裕で倒せる</span></div>
+          <div class="rbox"><div class="reel" id="reel-ko" tabindex="0" aria-label="一撃で倒せる順"><div class="rin"></div></div></div>
+          <div class="rends"><span>↓ 倒せない</span><span id="pos-ko"></span></div></div>
+        <div><div class="rhead"><b>素早さライン</b><button class="btn" data-act="eu-home" data-v="sp">自分へ</button></div>
+          <div class="rends"><span>↑ 相手が速い</span></div>
+          <div class="rbox"><div class="reel" id="reel-sp" tabindex="0" aria-label="素早い順"><div class="rin"></div></div></div>
+          <div class="rends"><span>↓ 自分が速い</span><span id="pos-sp"></span></div></div>
+      </div>
+      <p class="note" style="margin:8px 0 0">上下に回すと続きが出ます。ポケモンをタップすると、下の「技の通り」がその相手に変わります。一撃は最低乱数でも倒せる場合だけ、同速は後手扱い。相手は1つ目の特性・持ち物なしで計算し、別の特性なら耐える相手には ⚠ を付けています。</p>
+    </div>
+    <div class="panel"><div id="eu-mv"></div></div>
+  </section>
 </div>
-<datalist id="dl"></datalist><datalist id="dlm"></datalist>
+<datalist id="dl"></datalist><datalist id="dlm"></datalist><datalist id="dll"></datalist>
 
 <script>
 /* ================= データ ================= */
@@ -252,6 +335,8 @@ const FORM_RAW=`/*@FORMS@*/`;
 const GMAX_RAW=`/*@GMAX@*/`;
 const ZTYPE_RAW=`/*@ZTYPE@*/`;
 const ZSIG_RAW=`/*@ZSIG@*/`;
+const LEARN_RAW=`/*@LEARN@*/`;
+const CHAMPF_RAW=`/*@CHAMPF@*/`;
 const TYPES={no:['ノーマル','#8f9387'],fi:['ほのお','#e8642c'],wa:['みず','#3b83e0'],el:['でんき','#d9a60b'],gr:['くさ','#3fa14a'],ic:['こおり','#4bb7c9'],fg:['かくとう','#c13f3a'],po:['どく','#9a4fb8'],gd:['じめん','#b58a45'],fl:['ひこう','#7b92e6'],ps:['エスパー','#e0508a'],bu:['むし','#8aa31f'],ro:['いわ','#a89a5f'],gh:['ゴースト','#5d4f91'],dr:['ドラゴン','#4a4ccc'],da:['あく','#4d4440'],st:['はがね','#6b8796'],fa:['フェアリー','#d96fb0'],sl:['ステラ','#5a8fa8']};
 const TK=Object.keys(TYPES).filter(t=>t!=='sl');
 const CH={no:{ro:.5,gh:0,st:.5},fi:{fi:.5,wa:.5,gr:2,ic:2,bu:2,ro:.5,dr:.5,st:2},wa:{fi:2,wa:.5,gr:.5,gd:2,ro:2,dr:.5},el:{wa:2,el:.5,gr:.5,gd:0,fl:2,dr:.5},gr:{fi:.5,wa:2,gr:.5,po:.5,gd:2,fl:.5,bu:.5,ro:2,dr:.5,st:.5},ic:{fi:.5,wa:.5,gr:2,ic:.5,gd:2,fl:2,dr:2,st:.5},fg:{no:2,ic:2,po:.5,fl:.5,ps:.5,bu:.5,ro:2,gh:0,da:2,st:2,fa:.5},po:{gr:2,po:.5,gd:.5,ro:.5,gh:.5,st:0,fa:2},gd:{fi:2,el:2,gr:.5,po:2,fl:0,bu:.5,ro:2,st:2},fl:{el:.5,gr:2,fg:2,bu:2,ro:.5,st:.5},ps:{fg:2,po:2,ps:.5,da:0,st:.5},bu:{fi:.5,gr:2,fg:.5,po:.5,fl:.5,ps:2,gh:.5,da:2,st:.5,fa:.5},ro:{fi:2,ic:2,fg:.5,gd:.5,fl:2,bu:2,st:.5},gh:{no:0,ps:2,gh:2,da:.5},dr:{dr:2,st:.5,fa:0},da:{fg:.5,ps:2,gh:2,da:.5,fa:.5},st:{fi:.5,wa:.5,el:.5,ic:2,ro:2,st:.5,fa:2},fa:{fi:.5,fg:2,po:.5,dr:2,da:2,st:.5}};
@@ -262,6 +347,8 @@ const GMAX={};GMAX_RAW.split('\n').forEach(l=>{if(!l)return;const[b,n,t]=l.split
 const ZT={};ZTYPE_RAW.split('\n').forEach(l=>{if(!l)return;const[t,n]=l.split('|');ZT[t]=n});
 const ZSIG=ZSIG_RAW.split('\n').filter(Boolean).map(l=>{const[n,t,p,b,m]=l.split('|');return{n,t,p:+p,b,m}});
 const FORMBASE={};for(const[b,l]of Object.entries(FORMS))for(const f of l)FORMBASE[f.n]=Object.assign({base:b},f);
+/* LEARN: 名前→覚える攻撃技。DEXと同じ並びで「出場フラグ＋技番号(36進2桁)の列」。CHAMPS: チャンピオンズ出場（メガ含む） */
+const LEARN={},CHAMPS=new Set(CHAMPF_RAW.split('\n').filter(Boolean));{const mk=Object.keys(MV),dk=Object.keys(DEX);LEARN_RAW.split('\n').forEach((l,i)=>{const n=dk[i];if(!n)return;if(l[0]==='C')CHAMPS.add(n);LEARN[n]=(l.slice(1).match(/../g)||[]).map(x=>mk[parseInt(x,36)])})}
 const MAXN={no:'ダイアタック',fi:'ダイバーン',wa:'ダイストリーム',el:'ダイサンダー',gr:'ダイソウゲン',ic:'ダイアイス',fg:'ダイナックル',po:'ダイアシッド',gd:'ダイアース',fl:'ダイジェット',ps:'ダイサイコ',bu:'ダイワーム',ro:'ダイロック',gh:'ダイホロウ',dr:'ダイドラグーン',da:'ダイアーク',st:'ダイスチル',fa:'ダイフェアリー'};
 const POP=['ガブリアス','ミライドン','コライドン','ハバタクカミ','ウーラオス(いちげき)','ウーラオス(れんげき)','ドラパルト','ザシアン(けんのおう)','ザマゼンタ(たてのおう)','ムゲンダイナ','カイオーガ','グラードン','レックウザ','バドレックス(こくばじょうのすがた)','バドレックス(はくばじょうのすがた)','テラパゴス','ランドロス(れいじゅう)','ボルトロス(れいじゅう)','トルネロス(れいじゅう)','ガオガエン','カプ・コケコ','カプ・レヒレ','カプ・ブルル','カプ・テテフ','サーフゴー','ミミッキュ','カイリュー','バンギラス','ボーマンダ','メタグロス','ルカリオ','ゲッコウガ','サーナイト','ニンフィア','トゲキッス','アーマーガア','ドヒドイデ','ナットレイ','ヒードラン','ディンルー','パオジアン','イーユイ','チオンジェン','テツノブジン','テツノツツミ','テツノカイナ','セグレイブ','キラフロル','カミツオロチ','トドロクツキ','ウネルミナモ','ブリジュラス','ガチグマ(アカツキ)','オーガポン(いどのめん)','オーガポン(かまどのめん)','オーガポン(いしずえのめん)','ラウドボーン','マスカーニャ','オーロンゲ','ウォッシュロトム','ヒートロトム','リザードン','ミュウツー','ゲンガー','ハピナス','モロバレル','イエッサン','インテレオン','エースバーン','ゴリランダー','ヤバソチャ','イルカマン(マイティ)','ドドゲザン','モモワロウ'].filter(n=>DEX[n]);
 const NAT={none:['補正なし',-1,-1],ijippari:['いじっぱり (A↑C↓)',1,3],yuukan:['ゆうかん (A↑S↓)',1,5],samishigari:['さみしがり (A↑B↓)',1,2],yancha:['やんちゃ (A↑D↓)',1,4],hikaeme:['ひかえめ (C↑A↓)',3,1],reisei:['れいせい (C↑S↓)',3,5],ottori:['おっとり (C↑B↓)',3,2],ukkari:['うっかりや (C↑D↓)',3,4],okubyou:['おくびょう (S↑A↓)',5,1],youki:['ようき (S↑C↓)',5,3],mujaki:['むじゃき (S↑D↓)',5,4],sekkachi:['せっかち (S↑B↓)',5,2],zubutoi:['ずぶとい (B↑A↓)',2,1],wanpaku:['わんぱく (B↑C↓)',2,3],nonki:['のんき (B↑S↓)',2,5],nonoki:['のうてんき (B↑D↓)',2,4],odayaka:['おだやか (D↑A↓)',4,1],shinchou:['しんちょう (D↑C↓)',4,3],namaiki:['なまいき (D↑S↓)',4,5],otonashii:['おとなしい (D↑B↓)',4,2]};
@@ -506,14 +593,14 @@ function koText(rolls,hp){
 
 /* ================= 状態 ================= */
 const KEY='dmgcalc-v1';
-function autoMoves(d){
+function autoMoves(d,known){
   const phys=d.b[1]>=d.b[3],cat=phys?'P':'S';
   const ok=(n,m)=>m.p>=60&&m.p<=130&&m.pr===0&&!m.f.includes('r')&&!['ギガインパクト','はかいこうせん','ふんか','しおふき','ドラゴンエナジー','オーバーヒート','リーフストーム','りゅうせいぐん','サイコブースト','ばかぢから','インファイト','すてみタックル'].includes(n);
-  const pool=Object.entries(MV).filter(([n,m])=>m.c===cat&&ok(n,m));
+  const pool=Object.entries(MV).filter(([n,m])=>m.c===cat&&ok(n,m)&&(!known||known.includes(n)));
   const out=[];
   for(const t of d.t){const c=pool.filter(([,m])=>m.t===t).sort((x,y)=>y[1].p-x[1].p);if(c[0])out.push(c[0][0])}
   const cover=['じしん','ストーンエッジ','れいとうビーム','10まんボルト','かえんほうしゃ','シャドーボール','きあいだま','アイアンヘッド','じゃれつく','ムーンフォース','かみくだく','あくのはどう','インファイト','ドレインパンチ','ヘドロばくだん','エナジーボール','とんぼがえり'];
-  for(const n of cover){if(out.length>=4)break;const m=MV[n];if(m&&m.c===cat&&!d.t.includes(m.t)&&!out.includes(n))out.push(n)}
+  for(const n of cover){if(out.length>=4)break;const m=MV[n];if(m&&(!known||known.includes(n))&&m.c===cat&&!d.t.includes(m.t)&&!out.includes(n))out.push(n)}
   while(out.length<4)out.push('');
   return out.slice(0,4);
 }
@@ -536,7 +623,7 @@ function norm(m){
   if(!m.ab&&DEX[m.n])m.ab=DEX[m.n].ab[0]||'';
   return m;
 }
-const S={L:50,sel:{me:0,op:0},addTo:'op',assume:'none',edit:null,
+const S={tab:'vs',ed:[null],eu:{pool:'C',bulk:'none',spe:'max',type:'',mega:true,scarf:false,only:'',tg:'カイリュー',all:true,base:null},L:50,sel:{me:0,op:0,ed:0},addTo:'op',assume:'none',edit:null,
   F:{weather:'',terrain:'',crit:false,dbl:false,help:false,tr:false,scr:{me:'',op:''},tw:{me:false,op:false},fg:{me:false,op:false}},
   me:[null,null,null,null,null,null],op:[null,null,null,null,null,null]};
 function preset(name,o){const m=mk(name,'me');if(o.ev){o.sp=o.ev.map(ev2sp);delete o.ev}Object.assign(m,o);if(o.tera)m.teraT=o.tera;return m}
@@ -552,14 +639,15 @@ function seed(){
   ];
   S.op=[mk('カイリュー','op'),mk('ミライドン','op'),mk('ランドロス(れいじゅう)','op'),mk('ガオガエン','op'),null,null];
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,tab:S.tab,ed:S.ed,eu:S.eu,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return false;
     const okM=m=>m===null||(m&&Array.isArray(m.t)&&Array.isArray(m.b)&&m.b.length===6&&(Array.isArray(m.ev)||Array.isArray(m.sp))&&Array.isArray(m.mv)&&Array.isArray(m.rk));
     if(!Array.isArray(j.me)||!Array.isArray(j.op)||j.me.length!==6||j.op.length!==6||!j.me.every(okM)||!j.op.every(okM))return false;
     S.L=+j.L||50;S.sel=j.sel||{me:0,op:0};S.addTo=j.addTo||'op';S.assume=j.assume||'none';
-    S.me=j.me.map(norm);S.op=j.op.map(norm);
+    S.me=j.me.map(norm);S.op=j.op.map(norm);S.sel.ed=0;
+    if(j.tab==='edu')S.tab='edu';if(j.eu)Object.assign(S.eu,j.eu);if(Array.isArray(j.ed)&&j.ed[0]&&okM(j.ed[0]))S.ed=[norm(j.ed[0])];
     if(j.F)S.F=Object.assign(S.F,j.F);
     else{S.F.weather=j.weather||'';S.F.crit=!!j.crit;if(j.scr)S.F.scr=j.scr}
     return true;
@@ -711,7 +799,7 @@ function renderRes(side){
 }
 function renderEditor(side){
   const el=$('edit-'+side),m=act(side);
-  if(S.edit!==side||!m){el.innerHTML='';return}
+  if((S.edit!==side&&side!=='ed')||!m){el.innerHTML='';return}
   const opt=(v,l,sel)=>`<option value="${esc(v)}"${sel?' selected':''}>${esc(l)}</option>`;
   const d=DEX[m.n],fs=FORMS[m.n]||[],v=view(m);
   const own=[...new Set([...(d?d.ab:[]),...(v._f?[v._f.ab]:[])].filter(Boolean))];
@@ -740,7 +828,7 @@ function renderEditor(side){
     <div><div class="note" style="margin-bottom:4px">能力ポイント（合計 <span id="evt-${side}">${total}</span>/66・1能力32まで）</div>
       <div class="evg">${SN.map((s,i)=>`<label>${s}<input type="number" min="0" max="32" data-f="sp" data-i="${i}" value="${m.sp[i]}"></label>`).join('')}</div></div>
     <div><div class="note" style="margin-bottom:4px">技（全${Object.keys(MV).length}種から検索）</div>
-      <div class="mvsel">${[0,1,2,3].map(i=>`<input type="text" list="dlm" data-f="mv" data-i="${i}" value="${esc(m.mv[i]||'')}" placeholder="技${i+1}" aria-label="技${i+1}">`).join('')}</div></div>
+      <div class="mvsel">${[0,1,2,3].map(i=>`<input type="text" list="${side==='ed'?'dll':'dlm'}" data-f="mv" data-i="${i}" value="${esc(m.mv[i]||'')}" placeholder="技${i+1}" aria-label="技${i+1}">`).join('')}</div></div>
     <div class="row">${['攻撃','防御','特攻','特防','素早'].map((l,i)=>`<label>${l} <select data-f="rk" data-i="${i}">${RANKS.map(r=>opt(r,(r>0?'+':'')+r,m.rk[i]===r)).join('')}</select></label>`).join('')}</div>
   </div>`;
 }
@@ -753,8 +841,174 @@ function renderTop(){
   const au=effF().auto;$('f-auto').textContent=au.length?'特性で自動設定: '+au.join('、'):'';$('f-auto').hidden=!au.length;
   document.querySelectorAll('[data-act=addto]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.addTo)));
 }
-function update(){renderTop();['me','op'].forEach(s=>{renderSlots(s);renderSummary(s);renderRes(s)});renderSpeed();save()}
-function full(){update();renderEditor('me');renderEditor('op')}
+function update(){if(S.tab==='edu'){$('g-L').value=S.L;renderEdu();save();return}
+  renderTop();['me','op'].forEach(s=>{renderSlots(s);renderSummary(s);renderRes(s)});renderSpeed();save()}
+function full(){update();if(S.tab==='edu'){renderEditor('ed');$('dll').innerHTML=(LEARN[edMon().n]||[]).map(n=>`<option value="${esc(n)}">`).join('');return}renderEditor('me');renderEditor('op')}
+
+/* ================= 育成タブ ================= */
+/* 育成中のポケモンは S.ed[0]。side='ed' として手持ちと同じ編集・切り替え処理を使う */
+const RH=46,RPAD=138,CLS={A:['◎','先手で一撃'],B:['○','先手は取れる'],C:['△','後手だが一撃'],D:['×','後手・倒せない']};
+const HOLD=['がんじょう','ばけのかわ','アイスフェイス'];
+const EU={rows:[],my:0,reel:{ko:{it:[],home:0},sp:{it:[],home:0}},key:''};
+function fixMoves(m){
+  const k=LEARN[m.n],d=DEX[m.n];if(!k||!k.length||!d)return m;
+  const own=m.mv.filter(x=>x&&k.includes(x));
+  for(const x of autoMoves(d,k))if(own.length<4&&x&&!own.includes(x))own.push(x);
+  while(own.length<4)own.push('');m.mv=own;return m;
+}
+function edMon(){if(!S.ed[0])S.ed[0]=act('me')?JSON.parse(JSON.stringify(act('me'))):fixMoves(mk('ガブリアス','me'));return S.ed[0]}
+function euFoe(n,form){
+  const d=DEX[n],f=form?FORMBASE[form]:null,b=f?f.b:d.b,m=blank(),u=S.eu;
+  Object.assign(m,{n,t:[...d.t,''].slice(0,2),b:[...d.b],form:form||'',ab:(f?f.ab:d.ab[0])||'',sp:[...ASSUME[u.bulk]]});
+  if(u.spe!=='none')m.sp[5]=32;
+  if(u.spe==='max')m.nat=b[1]>=b[3]?'youki':'okubyou';
+  if(u.scarf&&!(f&&f.k==='メガ'))m.item='scarf';
+  return m;
+}
+/* 天候・フィールドは自分の特性が優先、なければ相手の特性 */
+function euF(m,foe){
+  const F={L:S.L,weather:'',terrain:'',crit:false,dbl:false,help:false,tr:false,scr:{},fg:{},tw:{ed:!!S.F.tw.ed}};
+  for(const x of [m,foe]){if(!x)continue;const ab=view(x).ab;if(!F.weather&&WSET[ab])F.weather=WSET[ab];if(!F.terrain&&TSET[ab])F.terrain=TSET[ab]}
+  return F;
+}
+function euPool(){
+  const u=S.eu,out=[];
+  const names=u.pool==='P'?POP:Object.keys(DEX).filter(n=>u.pool==='A'||CHAMPS.has(n));
+  for(const n of names){out.push([n,'']);
+    if(u.mega)for(const f of FORMS[n]||[])if((f.k==='メガ'||f.k==='ゲンシ')&&(u.pool!=='C'||CHAMPS.has(f.n)))out.push([n,f.n])}
+  return u.type?out.filter(([n,f])=>(f?FORMBASE[f]:DEX[n]).t.includes(u.type)):out;
+}
+/* 4技のうち最低乱数の割合が一番高い技。先制技で倒せるなら素早さに関係なく先手扱い */
+function bestHit(m,foe){
+  const F=euF(m,foe);let best=null,pri=null;
+  for(const n of m.mv){if(!n||!MV[n])continue;const r=calc(m,foe,n,F,'me');if(!r||r.max<=0)continue;
+    if(!best||r.min/r.hp>best.min/best.hp)best=Object.assign(r,{n});
+    if(r.mv.pr>0&&r.min>=r.hp)pri=Object.assign(r,{n})}
+  return{best,pri};
+}
+function euRun(m,pool){
+  const F=euF(m),my=speedOf(m,'ed',F).v;
+  return{my,rows:pool.map(([n,f])=>{
+    const foe=euFoe(n,f),s=speedOf(foe,'foe',F).v,{best,pri}=bestHit(m,foe);
+    const ko=!!best&&best.min>=best.hp,first=my>s||!!pri;
+    return{id:f||n,n,f,foe,s,best:pri&&my<=s?pri:best,q:best?best.min/best.hp:0,ko,c:ko?(first?'A':'C'):(first?'B':'D')}})};
+}
+const euCount=rows=>rows.reduce((a,r)=>(a[r.c]++,a),{A:0,B:0,C:0,D:0});
+/* 1つ目以外の特性だと耐えるか（表示中の行だけ計算） */
+function holdBy(r){
+  if(r.hold!==undefined)return r.hold;r.hold='';
+  if(r.ko&&!r.f){for(const ab of DEX[r.n].ab){
+    if(HOLD.includes(ab)){r.hold=ab;break}
+    if(ab===r.foe.ab)continue;
+    const b=bestHit(edMon(),Object.assign({},r.foe,{ab})).best;
+    if(!b||b.min<b.hp){r.hold=ab;break}}}
+  return r.hold;
+}
+function koRow(r,i,rank){
+  const b=r.best,lo=b?Math.floor(b.min/b.hp*100):0,h=holdBy(r),ps=!b?'通らない':!r.ko&&b.max>=b.hp?lo+'%〜':`${lo}〜${Math.floor(b.max/b.hp*100)}%`;
+  const p=b&&!r.ko&&b.max>=b.hp?` 乱${Math.round(b.rolls.filter(x=>x>=b.hp).length/16*100)}%`:'';
+  return `<span class="l1"><b>${esc(r.id)}</b><u title="${CLS[r.c][1]}">${CLS[r.c][0]}</u></span><span class="l2"><span>${h?'⚠'+esc(h):b?esc(b.n):''}</span><strong>${ps}${p}</strong></span>`;
+}
+function spRow(r){
+  const d=r.s-EU.my;
+  return `<span class="l1"><b>${esc(r.id)}</b><u title="${CLS[r.c][1]}">${CLS[r.c][0]}</u></span><span class="l2"><span>${d===0?'同速':d>0?'＋'+d+' 速い':'−'+(-d)+' 遅い'}</span><strong>${r.s}</strong></span>`;
+}
+/* 無限スクロール: 全件ぶんの高さだけ確保し、見えている前後の行だけDOMに置く */
+function paintReel(k,force){
+  const R=EU.reel[k],el=$('reel-'+k),box=el.firstElementChild,c=el.scrollTop/RH,n=R.it.length;
+  const a=Math.max(0,Math.floor(c)-8),z=Math.min(n-1,Math.ceil(c)+8);
+  if(force||R.a!==a||R.z!==z){
+    R.a=a;R.z=z;let h='';
+    for(let i=a;i<=z;i++){const r=R.it[i],top=`top:${RPAD+i*RH}px`;
+      h+=r.line?`<div class="rr line" data-i="${i}" style="${top}"><b>${esc(r.line)}</b><small>${esc(r.sub)}</small></div>`
+        :`<button class="rr k${r.c}${S.eu.tg===r.id?' tg':''}" tabindex="-1" data-act="eu-tg" data-k="${k}" data-i="${i}" style="${top}">${k==='ko'?koRow(r):spRow(r)}</button>`}
+    box.innerHTML=h;
+  }
+  if(!matchMedia('(prefers-reduced-motion:reduce)').matches)
+    for(const x of box.children){const d=+x.dataset.i-c,q=Math.min(4,Math.abs(d));x.style.transform=`rotateX(${Math.max(-60,Math.min(60,-d*15))}deg) scale(${1-q*.03})`;x.style.opacity=1-q*.17}
+  const i=Math.max(0,Math.min(n-1,Math.round(c))),cur=R.it[i];
+  $('pos-'+k).textContent=!cur?'':`${i+1-(i>=R.home?1:0)||1} / ${n-1}`;
+}
+/* goal は自動で回している行き先。遠いときは近くまで飛んでから回す。手で触ったら解除 */
+function spin(k,i,smooth){
+  const el=$('reel-'+k),R=EU.reel[k],c=el.scrollTop/RH;smooth=smooth&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  R.goal=i;if(smooth&&Math.abs(c-i)>14)el.scrollTop=(i+(c>i?14:-14))*RH;
+  el.scrollTo({top:i*RH,behavior:smooth?'smooth':'auto'});paintReel(k);
+}
+['ko','sp'].forEach(k=>{
+  const el=$('reel-'+k);let raf=0,tm=0,hold=false;
+  const settle=()=>{clearTimeout(tm);tm=setTimeout(()=>{if(hold)return;const R=EU.reel[k],g=R.goal,t=(g??Math.round(el.scrollTop/RH))*RH;R.goal=null;if(Math.abs(t-el.scrollTop)>1)el.scrollTo({top:t,behavior:g==null?'smooth':'auto'})},140)};
+  el.addEventListener('scroll',()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;paintReel(k)});settle()},{passive:true});
+  el.addEventListener('touchstart',()=>{hold=true},{passive:true});
+  ['touchstart','wheel','keydown'].forEach(t=>el.addEventListener(t,()=>{EU.reel[k].goal=null},{passive:true}));
+  ['touchend','touchcancel'].forEach(t=>el.addEventListener(t,()=>{hold=false;settle()},{passive:true}));
+});
+function renderEuMon(){
+  const m=edMon(),v=view(m),b=(a,val,l,on)=>`<button class="qb" data-act="${a}" data-side="ed" data-v="${esc(val)}" aria-pressed="${!!on}">${l}</button>`;
+  const fs=FORMS[m.n]||[],k=LEARN[m.n],bad=k&&k.length?m.mv.filter(x=>x&&!k.includes(x)):[];
+  $('eu-mon').innerHTML=`<div class="qh"><h3>育成</h3><input type="text" list="dl" id="eu-name" value="${esc(m.n)}" aria-label="育成するポケモン" style="width:11em">${chipsOf(m)}<span class="sp">素早さ <b>${EU.my}</b></span></div>
+    <div class="qrow"><span class="ql">手持ち</span>${S.me.map((x,i)=>x?`<button class="qb" data-act="eu-from" data-i="${i}">${esc(dn(x))}</button>`:'').join('')||'<span class="note">なし</span>'}</div>
+    ${fs.length?`<div class="qrow"><span class="ql">フォルム</span>${b('q-form','','通常',!m.form)}${fs.map(f=>b('q-form',f.n,esc(f.n),m.form===f.n)).join('')}</div>`:''}
+    <div class="qrow"><span class="ql">持ち物</span>${QITEMS.slice(0,6).map(([x,l])=>b('q-item',x,l,m.item===x)).join('')}</div>
+    <div class="qrow"><span class="ql">ランク</span>${rkStep('ed',0,'攻撃')}${rkStep('ed',2,'特攻')}${rkStep('ed',4,'素早')}${ck('ed','tw','おいかぜ',S.F.tw.ed)}${m.ab?ck('ed','on',esc(m.ab)+' 発動',m.on):''}</div>
+    ${statLine(m)}<div class="note">技: ${m.mv.filter(Boolean).map(esc).join(' / ')||'未設定'}</div>
+    ${bad.length?`<div class="warn">覚えない技が入っています: ${bad.map(esc).join('、')} <button class="btn" data-act="eu-fix">覚える技に直す</button></div>`:''}`;
+}
+function renderEuMoves(){
+  const m=edMon(),u=S.eu;if(!DEX[u.tg]&&!FORMBASE[u.tg])u.tg='カイリュー';
+  const f=!DEX[u.tg]&&FORMBASE[u.tg],foe=euFoe(f?f.base:u.tg,f?u.tg:''),F=euF(m,foe),set=m.mv.filter(Boolean),known=LEARN[m.n]||[];
+  const list=u.all&&known.length?[...new Set([...set,...known])]:set;
+  const rs=list.filter(n=>MV[n]).map(n=>({n,r:calc(m,foe,n,F,'me')})).filter(x=>x.r).sort((a,b)=>b.r.min/b.r.hp-a.r.min/a.r.hp||b.r.max-a.r.max);
+  $('eu-mv').innerHTML=`<div class="qh"><h3>技の通り</h3><span class="note">相手</span><input type="text" list="dl" id="eu-tg" value="${esc(u.tg)}" aria-label="相手のポケモン" style="width:11em">${chipsOf(foe)}<span class="note">HP ${stat(view(foe),0,S.L)}</span></div>
+    <div class="qrow" style="margin-bottom:8px"><button class="qb" data-act="eu-all" data-v="" aria-pressed="${!u.all}">セット中の技</button><button class="qb" data-act="eu-all" data-v="1" aria-pressed="${!!u.all}">覚える攻撃技すべて（${known.length}）</button></div>
+    <div class="mt">${rs.map(({n,r})=>{const a=r.min/r.hp*100,z=r.max/r.hp*100,[ko,kc]=koText(r.rolls,r.hp);
+      return `<div class="${set.includes(n)?'set':''}"><span class="a"><b>${esc(r.mv.kind?r.mv.name:n)}</b>${chip(r.mv.t)}<span class="cat">${r.mv.c==='P'?'物理':'特殊'} ${Math.round(r.mv.p)}</span>${r.e===0?'<span class="eff nv">無効</span>':r.e>1?`<span class="eff se">×${r.e}</span>`:r.e<1?`<span class="eff rs">×${r.e}</span>`:''}</span><span class="p">${a.toFixed(1)}〜${z.toFixed(1)}%</span><div class="barx"><i style="width:${Math.min(100,a)}%"></i><b style="width:${Math.max(0,Math.min(100,z)-Math.min(100,a))}%"></b></div><span class="ko ${kc}">${ko}</span></div>`}).join('')||'<div class="hint">攻撃技がありません。</div>'}</div>`;
+}
+function renderEdu(){
+  const m=edMon(),u=S.eu;
+  document.querySelectorAll('[data-eu]').forEach(x=>{if(x.type==='checkbox')x.checked=!!u[x.dataset.eu];else x.value=u[x.dataset.eu]});
+  const key=JSON.stringify([m,S.L,S.F.tw.ed,u.pool,u.bulk,u.spe,u.type,u.mega,u.scarf,u.only,u.base]);
+  if(key!==EU.key){
+    const smooth=!!EU.key;EU.key=key;
+    const pool=euPool(),res=euRun(m,pool);EU.my=res.my;EU.rows=res.rows;
+    const n=euCount(res.rows),o=u.base?euCount(euRun(u.base,pool).rows):null;
+    $('eu-kpi').innerHTML=Object.keys(CLS).map(c=>{const d=o?n[c]-o[c]:0;return `<button class="k${c}" data-act="eu-only" data-v="${c}" aria-pressed="${u.only===c}"><small>${CLS[c][0]} ${CLS[c][1]}</small><b>${n[c]}</b>匹${o?`<em>${d>0?'+'+d:d<0?'−'+(-d):'±0'}</em>`:''}</button>`}).join('');
+    $('eu-base').textContent=u.base?'比較をやめる':'今の状態を基準にして比べる';
+    const rows=u.only?res.rows.filter(r=>r.c===u.only):res.rows;
+    const ko=[...rows].sort((a,b)=>b.q-a.q),kh=ko.filter(r=>r.ko).length;
+    ko.splice(kh,0,{line:'一撃ライン',sub:`↑ ${kh}匹を確定1発`});
+    const sp=[...rows].sort((a,b)=>b.s-a.s),sh=sp.filter(r=>r.s>EU.my).length;
+    sp.splice(sh,0,{line:`${dn(m)} ${EU.my}`,sub:`↑ ${sh}匹が自分より速い`});
+    for(const[k,it,h]of[['ko',ko,kh],['sp',sp,sh]]){Object.assign(EU.reel[k],{it,home:h});$('reel-'+k).firstElementChild.style.height=(it.length*RH+RPAD*2)+'px';paintReel(k,true);spin(k,h,smooth)}
+  }
+  renderEuMon();renderEuMoves();
+}
+function euFind(q){
+  const ids=EU.rows.map(r=>r.id),id=ids.includes(q)?q:fuzzy(ids,q,1)[0];if(!id)return false;
+  let hit=false;for(const k of['ko','sp']){const i=EU.reel[k].it.findIndex(r=>r.id===id);if(i>=0){spin(k,i,true);hit=true}}
+  if(hit){S.eu.tg=id;['ko','sp'].forEach(k=>paintReel(k,true));renderEuMoves();save()}
+  return hit;
+}
+function setTab(t){S.tab=t;document.body.dataset.tab=t;document.querySelectorAll('[data-act=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===t)));EU.key='';full()}
+function euClick(a,t){
+  const u=S.eu,v=t.dataset.v;
+  if(a==='eu-from'){S.ed[0]=JSON.parse(JSON.stringify(S.me[+t.dataset.i]));full()}
+  else if(a==='eu-fix'){fixMoves(edMon());full()}
+  else if(a==='eu-only'){u.only=u.only===v?'':v;update()}
+  else if(a==='eu-base'){u.base=u.base?null:JSON.parse(JSON.stringify(edMon()));update()}
+  else if(a==='eu-home')spin(v,EU.reel[v].home,true);
+  else if(a==='eu-all'){u.all=!!v;renderEuMoves();save()}
+  else if(a==='eu-tg'){const k=t.dataset.k,i=+t.dataset.i;u.tg=EU.reel[k].it[i].id;spin(k,i,true);['ko','sp'].forEach(x=>paintReel(x,true));renderEuMoves();save()}
+}
+/* 育成タブの入力。処理したら true */
+function euChange(t){
+  const u=S.eu;
+  if(t.dataset.eu){u[t.dataset.eu]=t.type==='checkbox'?t.checked:t.value;update();return true}
+  if(t.id==='eu-name'){const n=resolve(DEX,t.value);if(n){const o=edMon(),x=fixMoves(mk(n,'me'));['nat','sp','iv','item'].forEach(k=>x[k]=o[k]);S.ed[0]=x}full();return true}
+  if(t.id==='eu-tg'){const n=resolve(DEX,t.value)||fuzzy(Object.keys(FORMBASE),t.value,1)[0];if(n)u.tg=n;['ko','sp'].forEach(k=>paintReel(k,true));renderEuMoves();save();return true}
+  if(t.id==='eu-find'){if(t.value.trim()&&!euFind(t.value.trim()))t.value='';return true}
+  return false;
+}
 
 /* ================= 操作 ================= */
 function addMon(name,form){
@@ -767,7 +1021,9 @@ function addMon(name,form){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act,side=t.dataset.side,i=+t.dataset.i;
-  if(a==='pick'){S.sel[side]=i;full()}
+  if(a==='tab')setTab(t.dataset.v);
+  else if(a.startsWith('eu-'))euClick(a,t);
+  else if(a==='pick'){S.sel[side]=i;full()}
   else if(a==='del'){e.stopPropagation();S[side][i]=null;if(S.sel[side]===i){const j=S[side].findIndex(x=>x);S.sel[side]=j<0?0:j}if(S.edit===side&&!act(side))S.edit=null;full()}
   else if(a==='add')addMon(t.dataset.n,t.dataset.form);
   else if(a==='custom'){const s2=S.addTo;let k=S[s2].findIndex(x=>!x);if(k<0)k=S.sel[s2];S[s2][k]=blank();S.sel[s2]=k;S.edit=s2;full()}
@@ -798,7 +1054,7 @@ document.addEventListener('click',e=>{
     else if(a==='q-st')m.st=m.st===v?'':v;
     else if(a==='q-on')m.on=!m.on;
     else if(a==='q-hp')m.hp=+v;
-    if(S.edit===side)full();else update();
+    if(S.edit===side||side==='ed')full();else update();
   }
 });
 function onField(e){
@@ -819,7 +1075,7 @@ function onField(e){
   if(f==='name'){
     if(e.type!=='change')return;
     const n=resolve(DEX,t.value);
-    if(n&&DEX[n]){const nm=mk(n,side);['nat','sp','iv','item','st','hp'].forEach(k=>nm[k]=m[k]);S[side][S.sel[side]]=nm;full()}
+    if(n&&DEX[n]){const nm=mk(n,side);['nat','sp','iv','item','st','hp'].forEach(k=>nm[k]=m[k]);if(side==='ed')fixMoves(nm);S[side][S.sel[side]]=nm;full()}
     else{m.n=n||m.n;update()}
     return;
   }
@@ -851,6 +1107,7 @@ function onField(e){
   update();
 }
 document.addEventListener('change',e=>{
+  if(euChange(e.target))return;
   const c=e.target.dataset&&e.target.dataset.ck;
   if(c){
     const side=e.target.dataset.side,on=e.target.checked,m=act(side);
@@ -864,7 +1121,7 @@ document.addEventListener('change',e=>{
       else if(c==='tera')m.tera=on?(m.teraT||m.t[0]):'';
       else if(c==='on')m.on=on;
     }
-    S.edit?full():update();return;
+    S.edit||side==='ed'?full():update();return;
   }
   const q=e.target.dataset&&e.target.dataset.q;
   if(q==='teraT'){const m=act(e.target.dataset.side);if(m){m.teraT=e.target.value;if(m.tera)m.tera=m.teraT;S.edit?full():update()}return}
@@ -878,8 +1135,9 @@ document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset
   fill('f-scr-me',SCREENS);fill('f-scr-op',SCREENS);
   $('dl').innerHTML=Object.keys(DEX).map(n=>`<option value="${esc(n)}">`).join('');
   $('dlm').innerHTML=Object.keys(MV).sort().map(n=>`<option value="${esc(n)}">`).join('');
-  $('foot').textContent=`基準: ポケモンチャンピオンズ（Lv50・個体値31固定・能力ポイント合計66/1能力32まで・技の威力調整を反映）。チャンピオンズにないものは直近の世代の仕様。収録: ポケモン${Object.keys(DEX).length}種（フォルム含む）・技${Object.keys(MV).length}種・メガシンカ等${Object.values(FORMS).flat().length}・キョダイマックス${Object.keys(GMAX).length}・専用Zわざ${ZSIG.length}。種族値・タイプ・特性・技はPokémon Showdownの公開データとPokeAPIの日本語名で照合済み。技の習得可否は判定しません。初期の手持ちはサンプルです。`;
+  $('foot').textContent=`基準: ポケモンチャンピオンズ（Lv50・個体値31固定・能力ポイント合計66/1能力32まで・技の威力調整を反映）。チャンピオンズにないものは直近の世代の仕様。収録: ポケモン${Object.keys(DEX).length}種（フォルム含む）・技${Object.keys(MV).length}種・メガシンカ等${Object.values(FORMS).flat().length}・キョダイマックス${Object.keys(GMAX).length}・専用Zわざ${ZSIG.length}。種族値・タイプ・特性・技はPokémon Showdownの公開データとPokeAPIの日本語名で照合済み。対面タブは技の習得可否を判定しません。初期の手持ちはサンプルです。`;
   if(!load())seed();
-  renderPlist();full();
+  $('eu-type').innerHTML='<option value="">すべて</option>'+TK.map(t=>`<option value="${t}">${TYPES[t][0]}</option>`).join('');
+  renderPlist();setTab(S.tab);
 })();
 </script>
