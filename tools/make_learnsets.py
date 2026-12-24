@@ -3,7 +3,9 @@
 Run: python tools/make_learnsets.py <folder>
 <folder> holds the downloaded files (data only, nothing in them is executed):
   champ-learnsets.ts, champ-formats-data.ts   smogon/pokemon-showdown  data/mods/champions/
-  learnsets.json, pokedex.json                play.pokemonshowdown.com/data/
+  learnsets.json, pokedex.json, moves.json    play.pokemonshowdown.com/data/
+
+Also writes data/setup.txt (who can boost its own offence): Japanese name|boosts;boosts...  e.g. atk1 spe1
 
 Output line: Japanese name|C or -|move ids...   C = usable in Pokémon Champions.
 Champions species use the Champions learnset, others the newest generation they appear in."""
@@ -48,6 +50,15 @@ def newest(i):
     g = max((int(s[0]) for v in l.values() for s in v), default=0)
     return {m for m, v in l.items() if any(int(s[0]) == g for s in v)}
 ids = B.move_ids
+# status moves worth a warning: +2 offence, or +1 offence together with speed / bulk
+def boosts(i, m):
+    fixed = {'bellydrum': {'atk': 6}, 'curse': {'atk': 1, 'def': 1}, 'tidyup': {'atk': 1, 'spe': 1}}  # functions in Showdown's source, not in the JSON
+    b = fixed.get(i) or (m.get('boosts') if m['category'] == 'Status' and m['target'] in ('self', 'allies') else None) or {}
+    off = max(b.get('atk', 0), b.get('spa', 0))
+    ok = off >= 2 or (off == 1 and any(b.get(k, 0) > 0 for k in ('def', 'spd', 'spe')))
+    return ' '.join(k + str(b[k]) for k in ('atk', 'spa', 'spe') if b.get(k, 0) > 0) if ok else ''
+setup = {i: s for i, m in json.loads(rd('moves.json')).items() if (s := boosts(i, m))}
+sets = []
 lines, amb, miss, nolearn = [], [], [], []
 for n, v in B.dex.items():
     k = num.get(n)
@@ -60,6 +71,8 @@ for n, v in B.dex.items():
     i = c[0]
     inc = i in champ
     mv = (clearn.get(i) or clearn.get(tid(sd[i].get('changesFrom') or sd[i].get('baseSpecies') or ''))) if inc else chain(i, newest)
+    su = sorted({setup[m] for m in mv or [] if m in setup and not (m == 'curse' and 'gh' in v['t'].split(','))})
+    if su: sets.append(n + '|' + ';'.join(su))
     mv = sorted(m for m in mv or [] if m in ids)
     if not mv: nolearn.append((n, i))
     lines.append(f"{n}|{'C' if inc else '-'}|{','.join(mv)}")
@@ -68,6 +81,8 @@ for l in B.forms:   # battle forms (megas etc.): roster flag only
     c = idx.get(key(num.get(b), t, s), [])
     if n not in B.dex: lines.append(f"{n}|{'C' if any(i in champ for i in c) else '-'}|"); (c or miss.append(n))
 open(os.path.join(H, 'data', 'learnsets.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(lines) + '\n')
+open(os.path.join(H, 'data', 'setup.txt'), 'w', encoding='utf-8', newline='\n').write('\n'.join(sets) + '\n')
+print('setup', len(sets), 'kinds', sorted(set(setup.values())))
 used = {i for n in B.dex for i in idx.get(key(num.get(n), B.dex[n]['t'], B.dex[n]['b']), [])}
 print('written', len(lines), 'champions', sum('|C|' in l for l in lines))
 print('no match:', miss); print('ambiguous:', amb); print('no moves:', nolearn)

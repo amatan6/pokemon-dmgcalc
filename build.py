@@ -124,13 +124,17 @@ for l in lines('move_traits.txt'):
     if i in move_ids: traits.append(mvno[move_ids[i]] + c)
     else: errs.append(('trait', i))
 if not traits: errs.append(('trait', 'data/move_traits.txt is missing'))
+setup = dict(l.split('|') for l in lines('setup.txt'))   # who can boost its own offence (made by tools/make_learnsets.py)
+for n in setup:
+    if n not in dex: errs.append(('setup', n))
+if not setup: errs.append(('setup', 'data/setup.txt is missing'))
 champf = [n for n, v in learn.items() if n not in dex and v[0] == 'C']
 nonjp = [n for n in list(dex) + [f.split('|')[1] for f in forms] if any('a' <= ch.lower() <= 'z' for ch in n) and not _re.search(r'(メガ.*[XYZ]$|ポリゴンZ)', n)]
 
 dexs = '\n'.join(f"{n}|{v['t']}|{v['b']}|{v['ab']}|{v['mv']}" for n, v in dex.items())
 tpl = open(os.path.join(H, 'src', 'template.html'), encoding='utf-8').read()
 for k, v in {'DEX': dexs, 'MOVES': '\n'.join(moves.values()), 'FORMS': '\n'.join(forms),
-             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs), 'LEARN': '\n'.join(lrn), 'CHAMPF': '\n'.join(champf), 'TRAIT': '\n'.join(traits)}.items():
+             'GMAX': '\n'.join(gmax), 'ZTYPE': '\n'.join(zt), 'ZSIG': '\n'.join(zs), 'LEARN': '\n'.join(lrn), 'CHAMPF': '\n'.join(champf), 'TRAIT': '\n'.join(traits), 'SETUP': '\n'.join(k + '|' + v for k, v in setup.items())}.items():
     assert '`' not in v and '${' not in v
     tpl = tpl.replace('/*@' + k + '@*/', v)
 open(os.path.join(H, 'dist', 'dmgcalc.html'), 'w', encoding='utf-8').write(tpl)

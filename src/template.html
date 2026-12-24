@@ -175,9 +175,9 @@ details summary{cursor:pointer;color:var(--mute);font-size:12.5px}
 .tabs button{border:0;background:none;padding:8px 20px;font-weight:700;color:var(--mute)}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
 .edu{display:none;gap:14px;min-width:0;grid-area:edu;align-content:start}
-body:is([data-tab=edu],[data-tab=pt]) .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "edu";max-width:900px}
-body:is([data-tab=edu],[data-tab=pt]) :is(.top,.side,.bot){display:none}
-body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
+body:is([data-tab=edu],[data-tab=pt],[data-tab=sl]) .wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "edu";max-width:900px}
+body:is([data-tab=edu],[data-tab=pt],[data-tab=sl]) :is(.top,.side,.bot){display:none}
+body[data-tab=edu] #edu,body[data-tab=pt] #pt,body[data-tab=sl] #sl{display:grid}
 @media (max-width:620px){.tabs{order:3;display:flex;width:100%}.tabs button{flex:1;padding:8px 4px}}
 .kpi.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 #pt-body{display:grid;gap:14px}#pt-body[hidden]{display:none}
@@ -223,6 +223,24 @@ body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
 .rr.line{background:var(--ink);color:var(--bg);border-left-color:var(--gold);display:flex;flex-direction:column;justify-content:center;text-align:center}
 .rr.line b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr.line small{font-size:10.5px;opacity:.8}
 .rends{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);margin:3px 2px}
+/* selection tab, parties, notes */
+.sm{display:flex;border-top:1px solid var(--line);align-items:stretch}.sm.tg{background:var(--bar-bg)}
+.smb{flex:1;min-width:0;display:flex;align-items:center;border:0;background:none;text-align:left;padding:7px 0 7px 8px}
+.smb .n{flex:1;min-width:0}.smb .n b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.smb .n small{color:var(--mute);font-size:11px}
+.smb u{width:25px;flex:none;text-align:center;text-decoration:none;font-weight:700;font-size:16px;color:var(--k)}
+.sm .x{border:0;background:none;color:var(--mute);width:30px;font-size:17px;flex:none}
+#sl-mat .pcols{padding:0 0 3px 8px}#sl-mat .pcols u:last-child{width:30px}
+.cbs{display:grid;gap:7px;margin-top:8px}
+.cb{display:flex;gap:9px;align-items:center;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:8px 10px;text-align:left;width:100%}
+.cb i{font-style:normal;font-family:var(--disp);font-weight:700;font-size:18px;color:var(--mute)}.cb span{flex:1;min-width:0}.cb small{display:block;color:var(--mute);font-size:12px}.cb small.warn{color:var(--op)}.cb strong{color:var(--ink)}.cb .btn{flex:none}
+.cb[aria-pressed=true]{border-color:var(--me);box-shadow:inset 0 0 0 1px var(--me)}
+.dgs{display:grid;gap:4px}.dgs button{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) 4.5em;gap:8px;align-items:center;border:1px solid transparent;background:none;border-radius:7px;padding:5px 7px;text-align:left}
+.dgs button[aria-pressed=true]{border-color:var(--me);background:var(--me-soft)}.dgs b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.dgs .barx{height:8px}.dgs .barx i{background:var(--op)}.dgs .v{text-align:right;font-variant-numeric:tabular-nums}
+.lgs>div{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:6px 0;font-size:12.5px}.lgs>div>b{color:var(--k);font-size:15px}.lgs span{flex:1;min-width:0}.lgs small{color:var(--mute)}.lgs strong{color:var(--op)}
+.btn.win{border-color:var(--ok);color:var(--ok);font-weight:700}.btn.lose{border-color:var(--op);color:var(--op);font-weight:700}
+#sl hr{border:0;border-top:1px dashed var(--line);margin:14px 0}#sl .panel[hidden]{display:none}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto;z-index:20;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px}
+#toast[hidden]{display:none}#toast .btn{color:var(--ink);flex:none}
 /* move table */
 .mt{display:grid}
 .mt>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;padding:6px 4px 6px 8px;border-top:1px solid var(--line);border-left:4px solid transparent;align-items:center}
@@ -236,7 +254,7 @@ body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
 <div class="wrap">
   <header class="bar">
     <h1>ダメ計クイック</h1>
-    <div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="vs" aria-selected="true">対面</button><button role="tab" data-act="tab" data-v="edu" aria-selected="false">育成</button><button role="tab" data-act="tab" data-v="pt" aria-selected="false">手持ち</button></div>
+    <div class="tabs" role="tablist"><button role="tab" data-act="tab" data-v="vs" aria-selected="true">対面</button><button role="tab" data-act="tab" data-v="edu" aria-selected="false">育成</button><button role="tab" data-act="tab" data-v="pt" aria-selected="false">手持ち</button><button role="tab" data-act="tab" data-v="sl" aria-selected="false">選出</button></div>
     <div class="ctl"><label>Lv <select id="g-L"><option value="50">50</option><option value="100">100</option></select></label></div>
   </header>
 
@@ -339,6 +357,11 @@ body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
   <section class="edu" id="pt">
     <div class="panel act me">
       <div class="qh"><h3>手持ちの対応チェック</h3></div>
+      <details id="pa"><summary>パーティの保存・切り替え</summary>
+        <div class="qrow" id="pa-bar"></div>
+        <div class="qrow"><input type="text" id="pa-name" maxlength="20" placeholder="名前（空でもOK）" aria-label="パーティの名前" autocomplete="off" style="flex:1;min-width:8em"><button class="btn" data-act="pa-save">今の手持ちを保存</button></div>
+        <div class="qrow" id="pa-now"></div>
+      </details>
       <div class="qrow" id="pt-mons"></div>
       <div class="warn" id="pt-warn"></div>
       <p class="note" style="margin:6px 0 0">タップで入れる・外す。技や持ち物は「対面」タブの手持ちのものを使います（ランク変化・状態異常・ダイマックスなどは外して計算）。</p>
@@ -355,7 +378,7 @@ body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
         <label><input type="checkbox" data-eu="scarf"> 相手スカーフ</label>
       </div>
       <div class="kpi k3" id="pt-kpi"></div>
-      <div class="row" style="margin-bottom:10px"><button class="btn" data-act="pt-home" data-v="">一番上へ</button><button class="btn" data-act="pt-home" data-v="1">対応ラインへ</button>
+      <div class="row" style="margin-bottom:10px"><button class="btn" data-act="pt-home" data-v="">一番上へ</button><button class="btn" data-act="pt-home" data-v="1">対応ラインへ</button><button class="qb" data-act="pt-star" id="pt-star">★だけ</button>
         <input type="search" id="pt-find" list="dl" placeholder="名前で探す" autocomplete="off" style="flex:1;min-width:11em"></div>
       <div class="rends"><span>↑ きつい相手</span><span id="pt-prog" role="status"></span></div>
       <div class="pcols" id="pt-cols"></div>
@@ -364,10 +387,29 @@ body[data-tab=edu] #edu,body[data-tab=pt] #pt{display:grid}
       <p class="note" style="margin:8px 0 0">◎ 後出しからでも勝てる　○ 対面なら勝てる　△ 乱数しだい　× 負ける</p>
     </div>
     <div class="panel"><div id="pt-foe"></div></div>
+    <div class="panel" id="pt-diag"></div>
     <details class="panel"><summary>計算の前提</summary><p class="note" style="margin:8px 0 0">お互い満タンで向き合い、交代せずに攻撃技だけを撃ち合います。○は自分が最低乱数・相手が最高乱数でも勝つ場合。同速は後手扱い、技はすべて命中する前提です。相手は覚える攻撃技の中から一番きついものを選びます（命中50%以下、じばく系、条件つきの技は除く）。反動・溜め・反動休み・使うたびに下がる能力・いかく・ばけのかわ・がんじょうは計算に入れています。急所・追加効果・積み技・回復技・状態異常は入れていません。相手の耐久・素早さ・火力は別々に仮定しているので、実際に振れるポイントより多めになることがあります。攻撃技を覚えない相手は一覧から外しています。</p></details>
     </div>
   </section>
+  <section class="edu" id="sl">
+    <div class="panel op-t">
+      <div class="teamhead"><b class="h">相手の6匹 <span class="note" id="sl-n"></span></b><button class="btn" data-act="sl-clr">クリア</button></div>
+      <input type="search" id="sl-q" placeholder="名前で追加（ひらがな2〜3文字でOK）" aria-label="相手を名前で追加" autocomplete="off" enterkeyhint="done" style="width:100%">
+      <div class="qrow" id="sl-sug"></div>
+      <div id="sl-mat" style="margin-top:10px"></div>
+      <p class="note" style="margin:8px 0 0">◎ 後出しからでも勝てる　○ 対面なら勝てる　△ 乱数しだい　× 負ける</p>
+    </div>
+    <div class="panel">
+      <div class="qrow" id="sl-pa" style="margin:0 0 6px"></div>
+      <div class="note" style="margin-bottom:8px">自分: <span id="sl-me"></span></div>
+      <div id="sl-cmb"></div>
+      <p class="note" style="margin:8px 0 0">1対1の勝ち負けだけで並べています。⚠は攻撃と素早さが同時に上がる積み技を覚える相手で、積まれると判定より苦しくなります。相手の仮定（耐久・素早さ・火力・メガ）は「手持ち」タブの設定と共通です。</p>
+    </div>
+    <div class="panel"><div id="sl-foe"></div></div>
+    <div class="panel" id="sl-log"></div>
+  </section>
 </div>
+<div id="toast" role="status" hidden></div>
 <datalist id="dl"></datalist><datalist id="dlm"></datalist><datalist id="dll"></datalist>
 
 <script>
@@ -381,6 +423,7 @@ const ZSIG_RAW=`/*@ZSIG@*/`;
 const LEARN_RAW=`/*@LEARN@*/`;
 const CHAMPF_RAW=`/*@CHAMPF@*/`;
 const TRAIT_RAW=`/*@TRAIT@*/`;
+const SETUP_RAW=`/*@SETUP@*/`;
 const TYPES={no:['ノーマル','#8f9387'],fi:['ほのお','#e8642c'],wa:['みず','#3b83e0'],el:['でんき','#d9a60b'],gr:['くさ','#3fa14a'],ic:['こおり','#4bb7c9'],fg:['かくとう','#c13f3a'],po:['どく','#9a4fb8'],gd:['じめん','#b58a45'],fl:['ひこう','#7b92e6'],ps:['エスパー','#e0508a'],bu:['むし','#8aa31f'],ro:['いわ','#a89a5f'],gh:['ゴースト','#5d4f91'],dr:['ドラゴン','#4a4ccc'],da:['あく','#4d4440'],st:['はがね','#6b8796'],fa:['フェアリー','#d96fb0'],sl:['ステラ','#5a8fa8']};
 const TK=Object.keys(TYPES).filter(t=>t!=='sl');
 const CH={no:{ro:.5,gh:0,st:.5},fi:{fi:.5,wa:.5,gr:2,ic:2,bu:2,ro:.5,dr:.5,st:2},wa:{fi:2,wa:.5,gr:.5,gd:2,ro:2,dr:.5},el:{wa:2,el:.5,gr:.5,gd:0,fl:2,dr:.5},gr:{fi:.5,wa:2,gr:.5,po:.5,gd:2,fl:.5,bu:.5,ro:2,dr:.5,st:.5},ic:{fi:.5,wa:.5,gr:2,ic:.5,gd:2,fl:2,dr:2,st:.5},fg:{no:2,ic:2,po:.5,fl:.5,ps:.5,bu:.5,ro:2,gh:0,da:2,st:2,fa:.5},po:{gr:2,po:.5,gd:.5,ro:.5,gh:.5,st:0,fa:2},gd:{fi:2,el:2,gr:.5,po:2,fl:0,bu:.5,ro:2,st:2},fl:{el:.5,gr:2,fg:2,bu:2,ro:.5,st:.5},ps:{fg:2,po:2,ps:.5,da:0,st:.5},bu:{fi:.5,gr:2,fg:.5,po:.5,fl:.5,ps:2,gh:.5,da:2,st:.5,fa:.5},ro:{fi:2,ic:2,fg:.5,gd:.5,fl:2,bu:2,st:.5},gh:{no:0,ps:2,gh:2,da:.5},dr:{dr:2,st:.5,fa:0},da:{fg:.5,ps:2,gh:2,da:.5,fa:.5},st:{fi:.5,wa:.5,el:.5,ic:2,ro:2,st:.5,fa:2},fa:{fi:.5,fg:2,po:.5,dr:2,da:2,st:.5}};
@@ -667,7 +710,7 @@ function norm(m){
   if(!m.ab&&DEX[m.n])m.ab=DEX[m.n].ab[0]||'';
   return m;
 }
-const S={tab:'vs',ed:[null],eu:{pool:'C',bulk:'none',spe:'max',type:'',mega:true,scarf:false,atk:'max',only:'',tg:'カイリュー',all:true,base:null},pt:{on:[true,true,true,true,true,true],only:'',tg:''},L:50,sel:{me:0,op:0,ed:0},addTo:'op',assume:'none',edit:null,
+const S={tab:'vs',ed:[null],eu:{pool:'C',bulk:'none',spe:'max',type:'',mega:true,scarf:false,atk:'max',only:'',tg:'カイリュー',all:true,base:null},pt:{on:[true,true,true,true,true,true],only:'',tg:'',star:false},sl:{tg:0,pick:[],bad:[]},pa:[],pi:'',log:[],st:{},L:50,sel:{me:0,op:0,ed:0},addTo:'op',assume:'none',edit:null,
   F:{weather:'',terrain:'',crit:false,dbl:false,help:false,tr:false,scr:{me:'',op:''},tw:{me:false,op:false},fg:{me:false,op:false}},
   me:[null,null,null,null,null,null],op:[null,null,null,null,null,null]};
 function preset(name,o){const m=mk(name,'me');if(o.ev){o.sp=o.ev.map(ev2sp);delete o.ev}Object.assign(m,o);if(o.tera)m.teraT=o.tera;return m}
@@ -683,7 +726,7 @@ function seed(){
   ];
   S.op=[mk('カイリュー','op'),mk('ミライドン','op'),mk('ランドロス(れいじゅう)','op'),mk('ガオガエン','op'),null,null];
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,tab:S.tab,ed:S.ed,eu:S.eu,pt:S.pt,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({v:2,tab:S.tab,ed:S.ed,eu:S.eu,pt:S.pt,sl:S.sl,pa:S.pa,pi:S.pi,log:S.log,st:S.st,L:S.L,F:S.F,sel:S.sel,addTo:S.addTo,assume:S.assume,me:S.me,op:S.op}))}catch(e){}}
 function load(){
   try{
     const j=JSON.parse(localStorage.getItem(KEY)||'null');if(!j)return false;
@@ -691,7 +734,12 @@ function load(){
     if(!Array.isArray(j.me)||!Array.isArray(j.op)||j.me.length!==6||j.op.length!==6||!j.me.every(okM)||!j.op.every(okM))return false;
     S.L=+j.L||50;S.sel=j.sel||{me:0,op:0};S.addTo=j.addTo||'op';S.assume=j.assume||'none';
     S.me=j.me.map(norm);S.op=j.op.map(norm);S.sel.ed=0;
-    if(['edu','pt'].includes(j.tab))S.tab=j.tab;if(j.pt&&Array.isArray(j.pt.on)&&j.pt.on.length===6)Object.assign(S.pt,j.pt);if(j.eu)Object.assign(S.eu,j.eu);if(Array.isArray(j.ed)&&j.ed[0]&&okM(j.ed[0]))S.ed=[norm(j.ed[0])];
+    if(['edu','pt','sl'].includes(j.tab))S.tab=j.tab;
+    if(j.sl&&Array.isArray(j.sl.pick)&&Array.isArray(j.sl.bad))Object.assign(S.sl,j.sl);
+    if(Array.isArray(j.pa))S.pa=j.pa.filter(p=>p&&typeof p.n==='string'&&Array.isArray(p.me)&&p.me.length===6&&p.me.every(okM)).map(p=>({n:p.n,me:p.me.map(norm)}));
+    if(typeof j.pi==='string')S.pi=j.pi;if(j.st&&typeof j.st==='object')S.st=j.st;
+    if(Array.isArray(j.log))S.log=j.log.filter(g=>g&&g.t&&Array.isArray(g.op)&&Array.isArray(g.bad)&&Array.isArray(g.me));
+    if(j.pt&&Array.isArray(j.pt.on)&&j.pt.on.length===6)Object.assign(S.pt,j.pt);if(j.eu)Object.assign(S.eu,j.eu);if(Array.isArray(j.ed)&&j.ed[0]&&okM(j.ed[0]))S.ed=[norm(j.ed[0])];
     if(j.F)S.F=Object.assign(S.F,j.F);
     else{S.F.weather=j.weather||'';S.F.crit=!!j.crit;if(j.scr)S.F.scr=j.scr}
     return true;
@@ -886,9 +934,10 @@ function renderTop(){
   document.querySelectorAll('[data-act=addto]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===S.addTo)));
 }
 function update(){if(S.tab==='pt'){$('g-L').value=S.L;renderPt();save();return}
+  if(S.tab==='sl'){$('g-L').value=S.L;renderSl();save();return}
   if(S.tab==='edu'){$('g-L').value=S.L;renderEdu();save();return}
   renderTop();['me','op'].forEach(s=>{renderSlots(s);renderSummary(s);renderRes(s)});renderSpeed();save()}
-function full(){update();if(S.tab==='pt')return;if(S.tab==='edu'){renderEditor('ed');$('dll').innerHTML=(LEARN[edMon().n]||[]).map(n=>`<option value="${esc(n)}">`).join('');return}renderEditor('me');renderEditor('op')}
+function full(){update();if(S.tab==='pt'||S.tab==='sl')return;if(S.tab==='edu'){renderEditor('ed');$('dll').innerHTML=(LEARN[edMon().n]||[]).map(n=>`<option value="${esc(n)}">`).join('');return}renderEditor('me');renderEditor('op')}
 
 /* ================= 育成タブ ================= */
 /* 育成中のポケモンは S.ed[0]。side='ed' として手持ちと同じ編集・切り替え処理を使う */
@@ -1034,7 +1083,7 @@ function euFind(q){
   if(hit){S.eu.tg=id;['ko','sp'].forEach(k=>paintReel(k,true));renderEuMoves();save()}
   return hit;
 }
-function setTab(t){S.tab=t;document.body.dataset.tab=t;document.querySelectorAll('[data-act=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===t)));EU.key='';full()}
+function setTab(t){hideToast();S.tab=t;document.body.dataset.tab=t;document.querySelectorAll('[data-act=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===t)));EU.key='';full()}
 function euClick(a,t){
   const u=S.eu,v=t.dataset.v;
   if(a==='eu-from'){S.ed[0]=JSON.parse(JSON.stringify(S.me[+t.dataset.i]));full()}
@@ -1226,23 +1275,26 @@ function ptCompute(done){
   todo.length>60?setTimeout(step,0):step();
 }
 function ptRow(r){
-  return `<span class="l1"><b>${esc(r.id)}</b>${r.r.map(x=>`<u class="k${PM[x.k][2]}">${x.sw?'◎':PM[x.k][0]}</u>`).join('')}</span><span class="l2"><span>${r.w?`勝てる ${r.w}匹${r.sw?'':'・⚠後出しは苦しい'}`:r.t?`運しだい ${r.t}匹`:'誰も勝てない'}</span></span>`;
+  return `<span class="l1"><b>${star(r.n)?'★':''}${esc(r.id)}</b>${r.r.map(x=>`<u class="k${PM[x.k][2]}">${x.sw?'◎':PM[x.k][0]}</u>`).join('')}</span><span class="l2"><span>${r.w?`勝てる ${r.w}匹${r.sw?'':'・⚠後出しは苦しい'}`:r.t?`運しだい ${r.t}匹`:'誰も勝てない'}</span></span>`;
 }
 function ptPaint(top){
-  const R=PT.rows,n={A:0,C:0,D:0},o=S.pt.only;R.forEach(r=>n[r.c]++);
+  const R=S.pt.star?PT.rows.filter(r=>star(r.n)):PT.rows,n={A:0,C:0,D:0},o=S.pt.only;R.forEach(r=>n[r.c]++);
   $('pt-kpi').innerHTML=['D','C','A'].map(c=>`<button class="k${c}" data-act="pt-only" data-v="${c}" aria-pressed="${o===c}"><small>${PC[c][0]}</small><b>${n[c]}</b>匹</button>`).join('');
-  const ord={D:0,C:1,A:2},it=R.filter(r=>!o||r.c===o).sort((a,b)=>ord[a.c]-ord[b.c]||a.w-b.w||a.s-b.s),h=it.filter(r=>r.c!=='A').length;
+  const ord={D:0,C:1,A:2},it=R.filter(r=>!o||r.c===o).sort((a,b)=>ord[a.c]-ord[b.c]||star(b.n)-star(a.n)||a.w-b.w||a.s-b.s),h=it.filter(r=>r.c!=='A').length;
   it.splice(h,0,{line:'対応ライン',sub:`↑ ${h}匹は勝てる手持ちがいない`});
   $('pt-cols').innerHTML='<b></b>'+ptOn().map(i=>`<u>${esc(dn(S.me[i]).replace(/^メガ/,'').slice(0,2))}</u>`).join('');
   Object.assign(EU.reel.pt,{it,home:h});$('reel-pt').firstElementChild.style.height=(it.length*RH+RPAD*2)+'px';
   const i=it.findIndex(r=>r.id&&r.id===S.pt.tg);if(top||i<0){if(!o||i<0){const f=it.find(r=>r.id);S.pt.tg=f?f.id:''}}
   paintReel('pt',true);if(top)spin('pt',0,false);
-  renderPtFoe();
+  $('pt-star').setAttribute('aria-pressed',String(!!S.pt.star));renderPtFoe();renderDiag();
 }
 const ptTurn=(a,b)=>a===b?(a>=24?'倒せない':a+'ターン'):`${a}〜${b>=24?'':b}ターン`;
 function renderPtFoe(){
   const r=PT.rows.find(x=>x.id===S.pt.tg);if(!r){$('pt-foe').innerHTML='<div class="hint">相手をタップすると、手持ちごとの勝ち負けが出ます。</div>';return}
-  const foe=ptFoe(r.n,r.f),on=ptOn(),js=on.map(i=>ptJudge(ptMine(S.me[i]),foe,true)),v=view(foe);
+  $('pt-foe').innerHTML=ptDetail(r.n,r.f,ptOn());
+}
+function ptDetail(n,f,on){
+  const r={n,f,id:f||n},foe=ptFoe(n,f),js=on.map(i=>ptJudge(ptMine(S.me[i]),foe,true)),v=view(foe);
   const rows=js.map((j,k)=>{
     const m=S.me[on[k]],[mk,ml,c]=PM[j.k],nm=(X,p)=>p?(p.o>=0?X.moves[p.o].n+'→':'')+X.moves[p.m].n:'';
     const my=j.p?ptTurn(ptDuel(j.A,j.B,j.p,null,15,15).n,ptDuel(j.A,j.B,j.p,null,0,0).n):'',op=j.q?ptTurn(ptDuel(j.B,j.A,j.q,null,15,15).n,ptDuel(j.B,j.A,j.q,null,0,0).n):'';
@@ -1250,22 +1302,25 @@ function renderPtFoe(){
     return `<div class="pr k${c}"><span class="mk">${j.sw?'◎':mk}</span><span class="a"><b>${esc(dn(m))}</b><small>${ml}${j.k==='T'?` 勝率 約${Math.round(ptRate(j)*100)}%`:''}${j.sw?'・後出しOK':''}・素早さ ${sa} ${sa>sb?'＞':sa<sb?'＜':'＝'} ${sb}</small></span>
       <span class="d"><span>倒す: ${j.p?`${esc(nm(j.A,j.p))} <b>${my}</b>`:'有効な技なし'}</span><span>倒される: ${j.q?`${esc(nm(j.B,j.q))} <b>${op}</b>`:'有効な技なし'}</span></span></div>`}).join('');
   const alt=r.f?[]:DEX[r.n].ab.filter(ab=>ab!==foe.ab).map(ab=>{const f2=ptFoe(r.n,r.f,ab),ch=js.map((j,k)=>{const x=ptJudge(ptMine(S.me[on[k]]),f2);return x.k===j.k?'':`${esc(dn(S.me[on[k]]))} ${PM[j.k][0]}→${PM[x.k][0]}`}).filter(Boolean);return ch.length?`特性が${esc(ab)}なら ${ch.join('、')}`:''}).filter(Boolean);
-  $('pt-foe').innerHTML=`<div class="qh"><h3>${esc(r.id)}</h3>${chipsOf(Object.assign({},foe,{form:''},{t:v.t,n:r.id}))}<span class="note">${esc(foe.ab)}・HP ${stat(v,0,S.L)}・素早さ ${speedOf(foe,'x',ptF(foe,foe)).v}</span></div>
-    <div class="prs">${rows}</div>${alt.length?`<div class="warn">⚠ ${alt.join('<br>⚠ ')}</div>`:''}`;
+  const su=setupText(n);
+  return `<div class="qh"><h3>${esc(r.id)}</h3>${chipsOf(Object.assign({},foe,{form:''},{t:v.t,n:r.id}))}<span class="note">${esc(foe.ab)}・HP ${stat(v,0,S.L)}・素早さ ${speedOf(foe,'x',ptF(foe,foe)).v}</span></div><div class="qrow">${starBtn(n)}</div>
+    <div class="prs">${rows}</div>${su?`<div class="warn">⚠ 積み技あり（${su}）。積まれた場合は判定に入っていません</div>`:''}${alt.length?`<div class="warn">⚠ ${alt.join('<br>⚠ ')}</div>`:''}`;
 }
 function renderPt(){
+  renderPa();
   const on=ptOn(),u=S.eu;
   document.querySelectorAll('#pt [data-eu]').forEach(x=>{if(x.type==='checkbox')x.checked=!!u[x.dataset.eu];else x.value=u[x.dataset.eu]});
   $('pt-mons').innerHTML=S.me.map((m,i)=>m?`<button class="qb" data-act="pt-mem" data-i="${i}" aria-pressed="${!!S.pt.on[i]}">${esc(dn(m))}</button>`:'').join('')||'<span class="note">「対面」タブで自分の手持ちを登録してください。</span>';
   const none=on.filter(i=>!S.me[i].mv.some(Boolean)).map(i=>esc(dn(S.me[i])));$('pt-warn').innerHTML=none.length?`技が未設定: ${none.join('、')}`:'';
   $('pt-body').hidden=!on.length;if(!on.length){PT.run++;PT.key='';return}
   const key=JSON.stringify([on.map(i=>ptSig(ptMine(S.me[i]))),u.pool,u.type,u.mega]);
-  if(key===PT.key)ptPaint(false);else ptCompute(()=>{PT.key=key;ptPaint(true)});
+  if(key===PT.key){PT.run++;$('pt-prog').textContent='';ptPaint(false)}else ptCompute(()=>{PT.key=key;ptPaint(true)});
 }
 function ptClick(a,t){
   const p=S.pt,v=t.dataset.v;
   if(a==='pt-mem'){const i=+t.dataset.i;p.on[i]=!p.on[i];renderPt()}
   else if(a==='pt-only'){p.only=p.only===v?'':v;ptPaint(true)}
+  else if(a==='pt-star'){p.star=!p.star;ptPaint(true)}
   else if(a==='pt-home')spin('pt',v?EU.reel.pt.home:0,true);
   else if(a==='pt-tg'){const i=+t.dataset.i;p.tg=EU.reel.pt.it[i].id;spin('pt',i,true);paintReel('pt',true);renderPtFoe()}
   save();
@@ -1273,6 +1328,181 @@ function ptClick(a,t){
 function ptFind(q){
   const it=EU.reel.pt.it,ids=it.filter(r=>r.id).map(r=>r.id),id=ids.includes(q)?q:fuzzy(ids,q,1)[0];if(!id)return false;
   S.pt.tg=id;spin('pt',it.findIndex(r=>r.id===id),true);paintReel('pt',true);renderPtFoe();save();return true;
+}
+
+/* ================= お知らせと元に戻す ================= */
+/* undo は書き換え前の状態 {キー:値}。押すとそのキーだけ戻す */
+const TO={u:null,tm:0},cp=x=>JSON.parse(JSON.stringify(x)),snap=(...k)=>Object.fromEntries(k.map(x=>[x,cp(S[x])]));
+function toast(msg,undo){
+  TO.u=undo||null;clearTimeout(TO.tm);$('toast').innerHTML=`<span>${esc(msg)}</span>${undo?'<button class="btn" data-act="undo">元に戻す</button>':''}`;
+  $('toast').hidden=false;TO.tm=setTimeout(hideToast,12000);
+}
+function hideToast(){clearTimeout(TO.tm);TO.u=null;$('toast').hidden=true}
+
+/* ================= パーティ保存 ================= */
+const paSig=me=>JSON.stringify(me.map(m=>m&&ptMine(m)));
+const paCur=()=>{const s=paSig(S.me);return S.pa.findIndex(p=>paSig(p.me)===s)};
+function renderPa(){
+  const c=paCur(),chips=S.pa.map((p,i)=>`<button class="qb" data-act="pa-load" data-i="${i}" aria-pressed="${i===c}">${esc(p.n)}</button>`).join('');
+  $('pa-bar').innerHTML=chips||'<span class="note">まだ保存なし</span>';$('sl-pa').innerHTML=chips?`<span class="ql">パーティ</span>${chips}`:'';
+  const p=S.pa.find(x=>x.n===S.pi);
+  $('pa-now').innerHTML=p?`${c>=0&&S.pa[c].n===p.n?'':`<span class="note">「${esc(p.n)}」から変更あり</span> <button class="btn" data-act="pa-over">上書き保存</button> `}<button class="btn" data-act="pa-del">「${esc(p.n)}」を削除</button>`:'';
+}
+function paPut(n,me){const i=S.pa.findIndex(p=>p.n===n),o={n,me:cp(me)};if(i>=0)S.pa[i]=o;else S.pa.push(o)}
+function setMe(me){S.me=cp(me);const j=S.me.findIndex(x=>x);S.sel.me=j<0?0:j;S.edit=null;S.pt.on=[true,true,true,true,true,true];S.sl.pick=[]}
+function paClick(a,t){
+  if(a==='pa-save'){
+    let n=$('pa-name').value.trim().slice(0,20);if(!S.me.some(Boolean)){toast('手持ちが空です');return}
+    if(!n){let k=1;while(S.pa.some(p=>p.n==='パーティ'+k))k++;n='パーティ'+k}
+    const old=S.pa.some(p=>p.n===n);if(!old&&S.pa.length>=20){toast('保存できるのは20組まで');return}
+    const u=snap('pa','pi');paPut(n,S.me);S.pi=n;$('pa-name').value='';toast(`「${n}」を${old?'上書き':'保存'}しました`,u)}
+  else if(a==='pa-over'){const u=snap('pa');paPut(S.pi,S.me);toast(`「${S.pi}」を上書きしました`,u)}
+  else if(a==='pa-del'){const u=snap('pa','pi'),n=S.pi;S.pa=S.pa.filter(p=>p.n!==n);S.pi='';toast(`「${n}」を削除しました（今の手持ちはそのまま）`,u)}
+  else if(a==='pa-load'){
+    const p=S.pa[+t.dataset.i];if(!p)return;const u=snap('me','pa','pi','sel','pt','sl');let keep='';
+    if(paCur()<0&&S.me.some(Boolean)&&p.n!=='切り替え前'){paPut('切り替え前',S.me);keep='（保存していなかった手持ちは「切り替え前」に残しました）'}
+    setMe(p.me);S.pi=p.n;toast(`「${p.n}」に切り替えました${keep}`,u)}
+  full();
+}
+
+/* ================= よく当たる相手・対戦メモ ================= */
+/* S.st[名前] は手動の印（1=付ける 0=外す）。なければメモから自動: きつかった1回以上、または3回以上当たった相手 */
+let LG=null;
+function lg(){if(LG&&LG.src===S.log&&LG.n===S.log.length)return LG;LG={src:S.log,n:S.log.length,seen:{},bad:{}};for(const g of S.log){g.op.forEach(n=>LG.seen[n]=(LG.seen[n]||0)+1);g.bad.forEach(n=>LG.bad[n]=(LG.bad[n]||0)+1)}return LG}
+const star=n=>n in S.st?!!S.st[n]:(lg().bad[n]||0)>=1||(lg().seen[n]||0)>=3;
+function starBtn(n){const l=lg();return `<button class="qb" data-act="st" data-n="${esc(n)}" aria-pressed="${star(n)}">★ よく当たる</button>${l.seen[n]?`<span class="note">対戦 ${l.seen[n]}回・きつかった ${l.bad[n]||0}回</span>`:''}`}
+const SETUPS=Object.fromEntries(SETUP_RAW.split('\n').filter(Boolean).map(l=>{const[n,s]=l.split('|');return[n,s.split(';')]}));
+const setupText=n=>(SETUPS[n]||[]).map(s=>s.replace(/atk/g,'攻撃+').replace(/spa/g,'特攻+').replace(/spe/g,'素早+')).join('／');
+/* 攻撃と素早さが同時に上がる積み技だけ、選出の一覧で注意する（つるぎのまい等まで出すとほぼ全員に付く） */
+const fastUp=n=>(SETUPS[n]||[]).some(s=>s.includes('spe'));
+function slSave(w){
+  const op=[...new Set(S.op.filter(m=>m&&DEX[m.n]).map(m=>m.n))];if(!op.length)return;
+  const u=snap('log','sl');S.log=[...S.log,{t:Date.now(),w,op,bad:S.sl.bad.filter(n=>op.includes(n)),me:S.sl.pick.filter(i=>S.me[i]).map(i=>dn(S.me[i])),pa:S.pi}].slice(-200);
+  S.sl.bad=[];S.sl.pick=[];toast(`${w?'勝ち':'負け'}を記録しました`,u);
+}
+function renderLog(){
+  const op=[...new Set(S.op.filter(m=>m&&DEX[m.n]).map(m=>m.n))],l=lg(),w=S.log.filter(g=>g.w).length,b=S.sl.bad;
+  const top=Object.keys(l.seen).sort((a,b)=>l.seen[b]-l.seen[a]||(l.bad[b]||0)-(l.bad[a]||0)).slice(0,10);
+  $('sl-log').innerHTML=`<h3>対戦メモ</h3>${op.length?`<div class="qrow"><span class="note">きつかった相手（任意）</span>${op.map(n=>`<button class="qb" data-act="sl-bad" data-n="${esc(n)}" aria-pressed="${b.includes(n)}">${esc(n)}</button>`).join('')}</div>
+    <div class="qrow"><button class="btn win" data-act="sl-log" data-v="1">勝ちで記録</button><button class="btn lose" data-act="sl-log" data-v="">負けで記録</button></div>`:'<div class="hint">相手を入れると、対戦の結果を記録できます。</div>'}
+    ${S.log.length?`<div class="qrow"><b>${S.log.length}戦 ${w}勝${S.log.length-w}敗</b></div><div class="qrow"><span class="note">当たった回数</span>${top.map(n=>`<span class="tag">${star(n)?'★':''}${esc(n)} ${l.seen[n]}</span>`).join('')}</div>
+    <details${$('sl-log').querySelector('details[open]')?' open':''}><summary>これまでの記録（新しい順に30件まで表示）</summary><div class="lgs">${S.log.map((g,i)=>{const d=new Date(g.t);return `<div><b class="${g.w?'kA':'kD'}">${g.w?'勝':'負'}</b><span>${d.getMonth()+1}/${d.getDate()}${g.pa?' '+esc(g.pa):''}${g.me.length?`・出した: ${g.me.map(esc).join('、')}`:''}<br><small>${g.op.map(n=>(g.bad.includes(n)?'<strong>':'')+esc(n)+(g.bad.includes(n)?'</strong>':'')).join('、')}</small></span><button class="btn" data-act="sl-dellog" data-i="${i}" aria-label="この記録を削除">×</button></div>`}).reverse().slice(0,30).join('')}</div></details>`:''}`;
+}
+
+/* ================= 選出タブ ================= */
+/* 相手は対面タブの「相手の手持ち」(S.op) と共通。1対1の判定は手持ちタブと同じ ptJudge */
+const SQ={W:0,T:1,L:2};
+function ptGet(i,n,f){
+  const m=ptMine(S.me[i]),k=ptSig(m);let c=PT.memo.get(k);if(!c)PT.memo.set(k,c=new Map());
+  const id=f||n;let r=c.get(id);if(!r)c.set(id,r=ptJudge(m,ptFoe(n,f)));return r;
+}
+/* メガ前は形が分からないので、メガできる相手は一番きつい形で数える */
+const slForms=m=>m.form?[m.form]:['',...(S.eu.mega?(FORMS[m.n]||[]).filter(f=>(f.k==='メガ'||f.k==='ゲンシ')&&(S.eu.pool!=='C'||CHAMPS.has(f.n))).map(f=>f.n):[])];
+function slRows(){
+  const on=S.me.map((m,i)=>m?i:-1).filter(i=>i>=0);
+  return{on,rows:S.op.map((m,i)=>{
+    if(!m)return null;if(!DEX[m.n]||!(LEARN[m.n]||[]).length)return{i,m,none:true};
+    const fs=slForms(m),r=on.map(k=>fs.map(f=>ptGet(k,m.n,f)).reduce((a,b)=>({k:SQ[b.k]>SQ[a.k]?b.k:a.k,sw:a.sw&&b.sw,s:Math.min(a.s,b.s)})));
+    return{i,m,fs,r}}).filter(Boolean)};
+}
+function slCombos(on,rows){
+  const out=[],n=Math.min(3,on.length),go=(a,s)=>{if(a.length===n){out.push(a);return}for(let i=s;i<on.length;i++)go([...a,i],i+1)};go([],0);
+  return out.map(c=>{
+    const o={c,w:0,t:0,sw:0,s:0,miss:[]},win=c.map(()=>0),sum=c.map(()=>0);
+    for(const r of rows){const x=c.map(k=>r.r[k]);
+      if(x.some(z=>z.k==='W'))o.w++;else{if(x.some(z=>z.k==='T'))o.t++;o.miss.push([dn(r.m),x.some(z=>z.k==='T')?'△':'×'])}
+      if(x.some(z=>z.sw))o.sw++;o.s+=Math.max(...x.map(z=>z.s));x.forEach((z,i)=>{if(z.k==='W')win[i]++;sum[i]+=z.s})}
+    o.lead=c.map((_,i)=>i).sort((a,b)=>win[b]-win[a]||sum[b]-sum[a])[0];return o}).sort((a,b)=>b.w-a.w||b.t-a.t||b.sw-a.sw||b.s-a.s);
+}
+function renderSug(){
+  const q=$('sl-q').value.trim(),has=S.op.filter(Boolean).map(m=>m.n);let l;
+  if(q){const h=fuzzy(Object.keys(DEX),q);l=[...h.filter(n=>CHAMPS.has(n)),...h.filter(n=>!CHAMPS.has(n))].slice(0,10)}
+  else{const s=lg().seen;l=Object.keys(s).sort((a,b)=>s[b]-s[a]).filter(n=>DEX[n]&&!has.includes(n)).slice(0,8)}
+  $('sl-sug').innerHTML=l.map(n=>`<button class="pk" data-act="sl-add" data-n="${esc(n)}">${dots(DEX[n].t)}${esc(n)}</button>`).join('')||(q?'<span class="note">見つかりません</span>':'');
+}
+function slAdd(n){
+  if(!DEX[n])return;const i=S.op.findIndex(x=>!x);
+  if(S.op.some(m=>m&&m.n===n))toast(`${n}はもう入っています`);
+  else if(i<0)toast('相手は6匹まで。×で外してから入れてください');
+  else{if(!act('op'))S.sel.op=i;S.op[i]=mk(n,'op');S.sl.tg=i}
+  $('sl-q').value='';update();$('sl-q').focus({preventScroll:true});
+}
+function renderSl(){
+  renderPa();renderSug();
+  const{on,rows}=slRows(),ok=rows.filter(r=>!r.none),b=(x,c)=>`<u class="k${c}">${x}</u>`;
+  $('sl-me').innerHTML=on.length?on.map(i=>esc(dn(S.me[i]))).join('、'):'「対面」タブで自分の手持ちを登録してください。';
+  if(!rows.some(r=>r.i===S.sl.tg))S.sl.tg=rows.length?rows[0].i:-1;
+  $('sl-n').textContent=`${rows.length} / 6`;
+  $('sl-mat').innerHTML=rows.length&&on.length?`<div class="pcols"><b></b>${on.map(i=>`<u>${esc(dn(S.me[i]).replace(/^メガ/,'').slice(0,2))}</u>`).join('')}<u></u></div>${rows.map(r=>`<div class="sm${S.sl.tg===r.i?' tg':''}"><button class="smb" data-act="sl-tg" data-i="${r.i}"><span class="n"><b>${star(r.m.n)?'★':''}${esc(dn(r.m))}</b><small>${r.none?'攻撃技のデータがなく判定できません':[r.fs.length>1?'メガ込み':'',fastUp(r.m.n)?'⚠積むと速い':''].filter(Boolean).join('・')}</small></span>${r.none?'':r.r.map(x=>b(x.sw?'◎':PM[x.k][0],PM[x.k][2])).join('')}</button><button class="x" data-act="sl-del" data-i="${r.i}" aria-label="${esc(dn(r.m))}を外す">×</button></div>`).join('')}`:rows.length?'':'<div class="hint">相手の6匹を入れると、出す3匹の候補が出ます。</div>';
+  const cs=ok.length&&on.length?slCombos(on,ok):[],pk=S.sl.pick.join();
+  $('sl-cmb').innerHTML=cs.length?`<h3>出す${Math.min(3,on.length)}匹の候補</h3><div class="cbs">${cs.slice(0,5).map((o,k)=>{const id=o.c.map(i=>on[i]),mg=id.filter(i=>{const f=S.me[i].form;return f&&FORMBASE[f]&&FORMBASE[f].k==='メガ'}).length;
+    return `<button class="cb" data-act="sl-pick" data-v="${id.join()}" aria-pressed="${pk===id.join()}"><i>${k+1}</i><span><b>${id.map(i=>esc(dn(S.me[i]))).join('・')}</b><small>勝てる <strong>${o.w}</strong>/${ok.length}匹・後出しOK ${o.sw}匹・先発候補 ${esc(dn(S.me[id[o.lead]]))}</small>${o.miss.length?`<small>苦しい: ${o.miss.map(([n,m])=>m+esc(n)).join('、')}</small>`:''}${mg>1?'<small class="warn">⚠ メガシンカは1試合に1匹だけ</small>':''}</span></button>`}).join('')}</div>`:'';
+  const r=rows.find(x=>x.i===S.sl.tg);$('sl-foe').parentNode.hidden=!r||r.none||!on.length;
+  if(r&&!r.none&&on.length)$('sl-foe').innerHTML=r.fs.map(f=>ptDetail(r.m.n,f,on)).join('<hr>');
+  renderLog();
+}
+function slClick(a,t){
+  const i=+t.dataset.i,v=t.dataset.v,n=t.dataset.n,x=S.sl;
+  if(a==='sl-add'){slAdd(n);return}
+  if(a==='sl-tg')x.tg=i;
+  else if(a==='sl-del'){S.op[i]=null;if(S.sel.op===i){const j=S.op.findIndex(z=>z);S.sel.op=j<0?0:j}if(S.edit==='op')S.edit=null}
+  else if(a==='sl-clr'){const u=snap('op','sel');S.op=[null,null,null,null,null,null];S.sel.op=0;if(S.edit==='op')S.edit=null;x.bad=[];x.pick=[];toast('相手をクリアしました',u)}
+  else if(a==='sl-pick'){const p=v.split(',').map(Number);x.pick=x.pick.join()===v?[]:p}
+  else if(a==='sl-bad')x.bad=x.bad.includes(n)?x.bad.filter(z=>z!==n):[...x.bad,n];
+  else if(a==='sl-log')slSave(v?1:0);
+  else if(a==='sl-dellog'){const u=snap('log');S.log=S.log.filter((_,k)=>k!==i);toast('記録を1件削除しました',u)}
+  update();
+}
+
+/* ================= 入れ替え診断（手持ちタブ） ================= */
+/* k は ptOn() の中の位置。-1 は「空き枠に足す」 */
+const DG={k:null,key:'',cand:null,run:0,prog:''};
+const dgLeft=k=>PT.rows.filter(r=>!r.r.some((x,i)=>i!==k&&x.k==='W'));
+function dgMon(n,f){
+  const d=DEX[n],fo=f?FORMBASE[f]:null,b=fo?fo.b:d.b,ph=b[1]>=b[3];let m=mk(n,'me');
+  const kn=LEARN[n].filter(x=>{const t=TR[x]||NOTR;return!t.X&&!t.L&&!t.R&&!t.C}),t=fo?fo.t.filter(Boolean):d.t;
+  if(fo){m.form=f;m.ab=fo.ab}
+  m.mv=(fo||!d.mv?autoMoves({b,t},kn):d.mv.filter(x=>kn.includes(x))).filter(Boolean).slice(0,4);
+  /* 4つに満たなければ、まだ無いタイプの強い技から埋める */
+  for(const x of kn.filter(x=>MV[x].c===(ph?'P':'S')&&MV[x].p>=60).sort((x,y)=>MV[y].p-MV[x].p))if(m.mv.length<4&&!m.mv.some(z=>MV[z].t===MV[x].t))m.mv.push(x);
+  while(m.mv.length<4)m.mv.push('');
+  m.sp=ph?[2,32,0,0,0,32]:[2,0,0,32,0,32];m.nat=ph?'youki':'okubyou';return m;
+}
+function renderDiag(){
+  const on=ptOn();if(DG.key!==PT.key){DG.key=PT.key;DG.k=null;DG.cand=null;DG.run++;DG.prog=''}
+  const base=PT.rows.filter(r=>r.c!=='A').length,l=on.map((i,k)=>({i,k,d:dgLeft(k).length-base})).sort((a,b)=>b.d-a.d),mx=Math.max(1,...l.map(x=>x.d)),free=S.me.some(x=>!x);
+  const left=DG.k===null?[]:dgLeft(DG.k),lost=left.filter(r=>r.c==='A'),nm=DG.k>=0&&DG.k!==null?dn(S.me[on[DG.k]]):'';
+  $('pt-diag').innerHTML=`<h3>入れ替え診断</h3><p class="note" style="margin:4px 0 8px">外したときに、勝てる手持ちがいなくなる相手の数。少ないほど替えやすい枠です。</p>
+    <div class="dgs">${l.map(x=>`<button data-act="dg-k" data-i="${x.k}" aria-pressed="${DG.k===x.k}"><b>${esc(dn(S.me[x.i]))}</b><span class="barx"><i style="width:${x.d/mx*100}%"></i></span><span class="v">+${x.d}匹</span></button>`).join('')}${free?`<button data-act="dg-k" data-i="-1" aria-pressed="${DG.k===-1}"><b>空き枠に足す</b><span></span><span class="v"></span></button>`:''}</div>
+    ${DG.k===null?'':`<div class="note" style="margin-top:8px">${DG.k>=0?`${esc(nm)}を外すと苦しくなる相手: ${lost.length?lost.slice(0,20).map(r=>esc(r.id)).join('、')+(lost.length>20?` ほか${lost.length-20}匹`:''):'なし'}`:`勝てる手持ちがいない相手: ${left.length}匹`}</div>
+    <div class="qrow">${left.length?`<button class="btn" data-act="dg-find">${DG.k>=0?'代わりの候補を探す':'候補を探す'}</button>`:'<span class="note">埋める穴はありません。</span>'}<span class="note" id="dg-prog">${DG.prog}</span></div>`}
+    ${DG.cand?`<div class="cbs">${DG.cand.map((c,i)=>`<div class="cb"><i>${i+1}</i><span><b>${esc(dn(c.m))}</b>${c.m.form?' <span class="tag">メガ枠</span>':''}<small>苦しい${c.n}匹のうち <strong>${c.w}匹</strong>に勝てる${c.t?`・運しだい ${c.t}匹`:''}</small><small>仮の技: ${c.m.mv.filter(Boolean).map(esc).join('、')}</small></span><button class="btn" data-act="dg-put" data-i="${i}">入れる</button></div>`).join('')||'<div class="hint">合う候補が見つかりませんでした。</div>'}</div><p class="note">候補は持ち物なし・攻撃と素早さに全振りの仮の型です。入れたあとに「対面」タブで調整してください。</p>`:''}`;
+}
+/* 候補探し: まず特にきつい6匹で全候補をふるいにかけ、上位（通常16・メガ8）だけ全員と戦わせる。メガは1試合1匹なので両方の枠を出す */
+function dgFind(){
+  const run=++DG.run,on=ptOn(),out=DG.k>=0?on[DG.k]:-1,left=dgLeft(DG.k).sort((a,b)=>star(b.n)-star(a.n)||a.s-b.s),key=left.slice(0,6),used=S.me.filter((m,i)=>m&&i!==out).map(m=>m.n);
+  const pool=[];for(const n of Object.keys(DEX)){if(!CHAMPS.has(n)||!(LEARN[n]||[]).length||used.includes(n)||(out>=0&&S.me[out].n===n))continue;pool.push([n,'']);for(const f of FORMS[n]||[])if(f.k==='メガ'&&CHAMPS.has(f.n))pool.push([n,f.n])}
+  const rate=(m,l)=>{const o={m,w:0,t:0,s:0,n:l.length},p=ptMine(m);for(const r of l){const j=ptJudge(p,ptFoe(r.n,r.f));if(j.k==='W')o.w++;else if(j.k==='T')o.t++;o.s+=j.s}return o},by=(a,b)=>b.w-a.w||b.t-a.t||b.s-a.s;
+  let i=0,a=[],z=[],top=null;DG.cand=null;DG.prog='探しています 0%';renderDiag();
+  const step=()=>{
+    if(run!==DG.run)return;const t=performance.now();
+    while(performance.now()-t<24){
+      if(!top){if(i<pool.length){const m=dgMon(...pool[i++]);if(m.mv.some(Boolean))a.push(rate(m,key))}else{a.sort(by);top=[...a.filter(c=>!c.m.form).slice(0,16),...a.filter(c=>c.m.form).slice(0,8)];i=0}}
+      else if(i<top.length)z.push(rate(top[i++].m,left));
+      else{{const g=z.sort(by).filter(c=>c.w||c.t);DG.cand=[...g.filter(c=>!c.m.form).slice(0,5),...g.filter(c=>c.m.form).slice(0,3)]}DG.prog='';if(S.tab==='pt')renderDiag();return}
+    }
+    const e=$('dg-prog');DG.prog=`探しています ${top?90+Math.floor(i/top.length*10):Math.floor(i/pool.length*90)}%`;if(e)e.textContent=DG.prog;setTimeout(step,0);
+  };
+  setTimeout(step,0);
+}
+function dgClick(a,t){
+  const i=+t.dataset.i;
+  if(a==='dg-k'){DG.run++;DG.prog='';DG.cand=null;DG.k=DG.k===i?null:i;renderDiag()}
+  else if(a==='dg-find')dgFind();
+  else if(a==='dg-put'){
+    const c=DG.cand&&DG.cand[i];if(!c)return;const j=DG.k>=0?ptOn()[DG.k]:S.me.findIndex(x=>!x);if(j<0)return;
+    const u=snap('me','sel','pt','sl'),old=S.me[j]?dn(S.me[j]):'';S.me[j]=cp(c.m);S.pt.on[j]=true;S.sl.pick=[];if(!act('me'))S.sel.me=j;
+    toast(old?`${old}を${dn(c.m)}に入れ替えました`:`${dn(c.m)}を入れました`,u);full()}
 }
 
 /* ================= 操作 ================= */
@@ -1286,9 +1516,15 @@ function addMon(name,form){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(!t)return;
   const a=t.dataset.act,side=t.dataset.side,i=+t.dataset.i;
+  if(a!=='undo'&&!$('toast').hidden)hideToast(); /* 別の操作をしたら、古い「元に戻す」は消す */
   if(a==='tab')setTab(t.dataset.v);
   else if(a.startsWith('eu-'))euClick(a,t);
   else if(a.startsWith('pt-'))ptClick(a,t);
+  else if(a.startsWith('sl-'))slClick(a,t);
+  else if(a.startsWith('pa-'))paClick(a,t);
+  else if(a.startsWith('dg-'))dgClick(a,t);
+  else if(a==='st'){const n=t.dataset.n;S.st[n]=star(n)?0:1;update()}
+  else if(a==='undo'){const u=TO.u;hideToast();if(u){Object.assign(S,u);full()}}
   else if(a==='pick'){S.sel[side]=i;full()}
   else if(a==='del'){e.stopPropagation();S[side][i]=null;if(S.sel[side]===i){const j=S[side].findIndex(x=>x);S.sel[side]=j<0?0:j}if(S.edit===side&&!act(side))S.edit=null;full()}
   else if(a==='add')addMon(t.dataset.n,t.dataset.form);
@@ -1373,6 +1609,7 @@ function onField(e){
   update();
 }
 document.addEventListener('change',e=>{
+  if(!$('toast').hidden)hideToast();
   if(euChange(e.target))return;
   const c=e.target.dataset&&e.target.dataset.ck;
   if(c){
@@ -1393,6 +1630,9 @@ document.addEventListener('change',e=>{
   if(q==='teraT'){const m=act(e.target.dataset.side);if(m){m.teraT=e.target.value;if(m.tera)m.tera=m.teraT;S.edit?full():update()}return}
   onField(e);
 });
+$('sl-q').addEventListener('input',renderSug);
+$('sl-q').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.keyCode===229)return;const b=$('sl-sug').querySelector('[data-act=sl-add]');if(b&&$('sl-q').value.trim())slAdd(b.dataset.n)});
+$('pa-name').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)paClick('pa-save')});
 document.addEventListener('input',e=>{const f=e.target.dataset&&e.target.dataset.f;if(e.target.id==='q'||['sp','b','iv','hp'].includes(f))onField(e)});
 
 /* ================= 起動 ================= */

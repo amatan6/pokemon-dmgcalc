@@ -1,0 +1,905 @@
+フシギダネ|atk1;atk2
+フシギソウ|atk1;atk2
+フシギバナ|atk1;atk2
+ヒトカゲ|atk1 spe1;atk2;atk6
+リザード|atk1 spe1;atk2;atk6
+リザードン|atk1 spe1;atk2;atk6
+ゼニガメ|atk2 spa2 spe2
+カメール|atk2 spa2 spe2
+カメックス|atk2 spa2 spe2
+バタフリー|spa1 spe1
+スピアー|atk2
+ラッタ|atk2
+ラッタ(アローラ)|atk1;atk2
+アーボ|atk1
+アーボック|atk1
+ピカチュウ|spa2
+ピカチュウ(アローラ)|spa2
+ライチュウ|spa2
+ライチュウ(アローラ)|spa1;spa2
+サンド|atk1;atk2
+サンド(アローラ)|atk1;atk2
+サンドパン|atk1;atk2
+サンドパン(アローラ)|atk1;atk2
+ピッピ|spa1
+ピクシー|spa1
+ロコン|spa2
+ロコン(アローラ)|spa2
+キュウコン|spa1;spa2
+キュウコン(アローラ)|spa1;spa2
+プリン|spa1;spa2
+プクリン|spa1;spa2
+ズバット|atk1;spa2
+ゴルバット|atk1;spa2
+ナゾノクサ|atk2
+クサイハナ|atk2
+ラフレシア|atk2
+モルフォン|spa1 spe1
+ディグダ|atk1;atk2
+ディグダ(アローラ)|atk2
+ダグトリオ|atk1;atk2
+ダグトリオ(アローラ)|atk1;atk2
+ニャース|spa2
+ニャース(アローラ)|atk1;spa2
+ニャース(ガラル)|atk1;atk2;spa2
+ペルシアン|spa2
+ペルシアン(アローラ)|atk1;spa2
+コダック|spa1;spa2
+ゴルダック|spa1;spa2
+マンキー|atk1
+オコリザル|atk1
+ガーディ|atk1
+ウインディ|atk1
+ニョロモ|atk6
+ニョロゾ|atk6
+ニョロボン|atk1;atk6
+ケーシィ|spa1
+ユンゲラー|spa1
+フーディン|spa1;spa2
+ワンリキー|atk1
+ゴーリキー|atk1
+カイリキー|atk1
+マダツボミ|atk2
+ウツドン|atk2
+ウツボット|atk2
+メノクラゲ|atk2
+ドククラゲ|atk2
+イシツブテ|atk1
+イシツブテ(アローラ)|atk1
+ゴローン|atk1
+ゴローン(アローラ)|atk1
+ゴローニャ|atk1
+ゴローニャ(アローラ)|atk1
+ポニータ(ガラル)|spa1
+ギャロップ|atk2
+ギャロップ(ガラル)|atk2;spa1
+ヤドン|atk1;atk6;spa1
+ヤドン(ガラル)|atk1;atk6;spa1
+ヤドラン|atk1;atk6;spa1;spa2
+ヤドラン(ガラル)|atk1;atk6;spa1;spa2
+カモネギ|atk1;atk2
+カモネギ(ガラル)|atk1;atk2
+ドードー|atk2
+ドードリオ|atk2
+パウワウ|atk1
+ジュゴン|atk1
+ベトベター|atk1
+ベトベター(アローラ)|atk1
+ベトベトン|atk1
+ベトベトン(アローラ)|atk1
+シェルダー|atk2 spa2 spe2
+パルシェン|atk2 spa2 spe2
+ゴース|spa2
+ゴースト|spa2
+ゲンガー|spa2
+イワーク|atk1;atk1 spe1
+スリープ|atk1;spa1;spa2
+スリーパー|atk1;spa1;spa2
+クラブ|atk2
+キングラー|atk2
+マルマイン|atk1
+マルマイン(ヒスイ)|atk1
+タマタマ|atk1;atk2
+ナッシー|atk1;atk2;spa1
+ナッシー(アローラ)|atk1;atk2;spa1
+カラカラ|atk1;atk2;atk6
+ガラガラ|atk1;atk2;atk6
+ガラガラ(アローラ)|atk2;atk6
+サワムラー|atk1;atk2
+エビワラー|atk1;atk2
+ベロリンガ|atk1;atk2;atk6
+ドガース|atk1
+マタドガス|atk1
+マタドガス(ガラル)|atk1
+サイホーン|atk1;atk2
+サイドン|atk1;atk2
+ラッキー|spa1
+モンジャラ|atk2
+タッツー|atk1 spe1
+シードラ|atk1 spe1
+トサキント|atk2
+アズマオウ|atk2
+スターミー|atk1
+バリヤード|spa1;spa2
+バリヤード(ガラル)|spa1;spa2
+ストライク|atk2
+ルージュラ|spa1;spa2
+エレブー|atk1
+ブーバー|atk1;atk6
+カイロス|atk1;atk2
+ケンタロス|atk1
+ケンタロス(パルデア・コンバット)|atk1
+ケンタロス(パルデア・ブレイズ)|atk1
+ケンタロス(パルデア・ウォーター)|atk1
+ギャラドス|atk1 spe1
+ラプラス|atk1;atk1 spe1
+イーブイ|atk1;spa1
+シャワーズ|atk1;spa1
+サンダース|atk1;spa1
+ブースター|atk1;spa1
+オムナイト|atk2 spa2 spe2
+オムスター|atk2 spa2 spe2
+カブトプス|atk2
+プテラ|atk1;atk1 spe1
+カビゴン|atk1;atk6
+フリーザー(ガラル)|spa1
+サンダー(ガラル)|atk1
+ファイヤー(ガラル)|spa2
+ミニリュウ|atk1 spe1
+ハクリュー|atk1 spe1
+カイリュー|atk1 spe1
+ミュウツー|atk1;spa1;spa2
+ミュウ|atk1;atk1 spe1;atk2;spa1;spa2
+チコリータ|atk1;atk2
+ベイリーフ|atk1;atk2
+メガニウム|atk1;atk2
+ヒノアラシ|atk1
+マグマラシ|atk1
+バクフーン|atk1
+バクフーン(ヒスイ)|spa1
+ワニノコ|atk1;atk1 spe1;atk2
+アリゲイツ|atk1;atk1 spe1;atk2
+オーダイル|atk1;atk1 spe1;atk2
+オタチ|atk1 spe1
+オオタチ|atk1;atk1 spe1
+ホーホー|spa1;spa2
+ヨルノズク|atk1;spa1;spa2
+レディバ|atk1;atk2
+レディアン|atk1;atk2
+アリアドス|atk2
+クロバット|atk1;spa2
+チョンチー|atk1
+ランターン|atk1
+ピチュー|spa2
+ピィ|spa1
+トゲピー|spa2
+トゲチック|spa2
+ネイティ|spa1
+ネイティオ|spa1
+キレイハナ|atk2;spa1 spe1
+マリル|atk6
+マリルリ|atk6
+ウソッキー|atk1;spa1
+ニョロトノ|atk6
+ハネッコ|atk2
+ポポッコ|atk2
+ワタッコ|atk2
+エイパム|spa2
+ヒマナッツ|atk1
+キマワリ|atk1;atk2
+ヤンヤンマ|atk2
+ウパー|atk1
+ウパー(パルデア)|atk1
+ヌオー|atk1
+エーフィ|atk1;spa1
+ブラッキー|atk1;spa1
+ヤミカラス|spa1;spa2
+ヤドキング|atk1;atk6;spa1;spa2
+ヤドキング(ガラル)|atk1;atk6;spa1;spa2
+ムウマ|spa1;spa2
+キリンリキ|spa1;spa2
+クヌギダマ|atk1
+フォレトス|atk1
+ノコッチ|atk1;spa1
+グライガー|atk2
+ハガネール|atk1;atk1 spe1
+ブルー|atk1
+グランブル|atk1
+ハリーセン|atk1;atk2
+ハリーセン(ヒスイ)|atk1;atk2
+ハッサム|atk1;atk2
+ツボツボ|atk2 spa2 spe2
+ヘラクロス|atk1;atk2
+ニューラ|atk2;spa1;spa2
+ニューラ(ヒスイ)|atk1;atk2;spa1;spa2
+ヒメグマ|atk1;atk2;atk6
+リングマ|atk1;atk2;atk6
+マグマッグ|atk1
+マグカルゴ|atk1;atk2 spa2 spe2
+ウリムー|atk1
+イノムー|atk1
+サニーゴ|atk1;spa1
+サニーゴ(ガラル)|spa1
+エアームド|atk1;atk2
+デルビル|spa2
+ヘルガー|spa2
+キングドラ|atk1 spe1
+ゴマゾウ|atk1
+ドンファン|atk1
+オドシシ|atk1;spa1
+バルキー|atk1
+カポエラー|atk1
+ムチュール|spa1;spa2
+ブビィ|atk1;atk6
+ミルタンク|atk1
+ハピナス|spa1
+ライコウ|spa1
+エンテイ|spa1
+スイクン|spa1
+ヨーギラス|atk1;atk1 spe1
+サナギラス|atk1;atk1 spe1
+バンギラス|atk1;atk1 spe1
+ルギア|atk1;spa1
+ホウオウ|spa1
+セレビィ|atk2;spa1;spa2
+キモリ|atk2
+ジュプトル|atk2
+ジュカイン|atk1 spe1;atk2
+アチャモ|atk1;atk2
+ワカシャモ|atk1;atk2
+バシャーモ|atk1;atk2
+ミズゴロウ|atk1
+ヌマクロー|atk1
+ラグラージ|atk1
+ポチエナ|spa2
+グラエナ|spa2
+ジグザグマ|atk6
+マッスグマ|atk6
+アゲハント|spa1 spe1
+ドクケイル|spa1 spe1
+ハスボー|atk2
+ハスブレロ|atk2
+ルンパッパ|atk2
+タネボー|atk1;spa2
+コノハナ|atk1;atk2;spa2
+ダーテング|atk1;atk2;spa2
+ラルトス|spa1
+キルリア|spa1
+サーナイト|spa1
+アメモース|spa1 spe1
+キノガッサ|atk1;atk2
+ナマケロ|atk1
+ヤルキモノ|atk1
+ケッキング|atk1
+テッカニン|atk2
+マクノシタ|atk1;atk6
+ハリテヤマ|atk1;atk6
+ルリリ|atk6
+ノズパス|atk1
+エネコ|spa1
+エネコロロ|spa1
+ヤミラミ|atk1;spa1;spa2
+クチート|atk2
+ココドラ|atk1
+コドラ|atk1
+ボスゴドラ|atk1
+アサナン|atk1;spa1
+チャーレム|atk1;spa1
+ラクライ|atk1
+ライボルト|atk1
+プラスル|spa2
+マイナン|spa2
+バルビート|spa3
+ロゼリア|atk2
+ゴクリン|atk1;atk2
+マルノーム|atk1;atk2
+ホエルコ|atk1
+ホエルオー|atk1
+ドンメル|atk1
+バクーダ|atk1
+コータス|atk1;atk2 spa2 spe2
+バネブー|spa1
+ブーピッグ|spa1;spa2
+パッチール|spa1
+フライゴン|atk1 spe1
+サボネア|atk1;atk2;spa2
+ノクタス|atk1;atk2;spa2
+チルタリス|atk1 spe1
+ザングース|atk1;atk2;atk6
+ハブネーク|atk1;atk2
+ルナトーン|spa1;spa2
+ソルロック|atk2;spa1
+ドジョッチ|atk1 spe1
+ナマズン|atk1;atk1 spe1
+ヘイガニ|atk1 spe1;atk2
+シザリガー|atk1 spe1;atk2;spa2
+ヤジロン|spa1
+ネンドール|spa1;spa2
+リリーラ|atk1;atk2
+ユレイドル|atk1;atk2
+アノプス|atk1;atk2
+アーマルド|atk1;atk2
+ミロカロス|atk1;atk1 spe1
+カクレオン|spa2
+カゲボウズ|spa1;spa2
+ジュペッタ|atk2;spa1;spa2
+ヨマワル|spa1
+サマヨール|spa1
+トロピウス|atk1;atk1 spe1;atk2;spa1
+チリーン|atk1;spa1
+アブソル|atk1;atk2;spa1
+タマザラシ|atk1;atk6
+トドグラー|atk1;atk6
+トドゼルガ|atk1;atk2;atk6
+パールル|atk2 spa2 spe2
+ハンテール|atk1;atk2 spa2 spe2
+サクラビス|atk1;atk2 spa2 spe2
+ジーランス|spa1
+タツベイ|atk1 spe1
+コモルー|atk1 spe1
+ボーマンダ|atk1 spe1
+レジロック|atk1
+レジアイス|atk1
+レジスチル|atk1
+ラティアス|atk1 spe1;spa1
+ラティオス|atk1 spe1;spa1
+カイオーガ|spa1
+グラードン|atk1;atk2
+レックウザ|atk1;atk1 spe1;atk2
+ジラーチ|spa1
+デオキシス(ノーマル)|spa1;spa2
+デオキシス(アタック)|spa1;spa2
+デオキシス(ディフェンス)|spa1;spa2
+デオキシス(スピード)|spa1;spa2
+ナエトル|atk1;atk2;atk2 spa2 spe2
+ハヤシガメ|atk1;atk2;atk2 spa2 spe2
+ドダイトス|atk1;atk2;atk2 spa2 spe2
+ヒコザル|atk1;atk2;spa2
+モウカザル|atk1;atk2;spa2
+ゴウカザル|atk1;atk2;spa1;spa2
+エンペルト|atk2
+ムクホーク|atk1
+ビッパ|atk1;atk2
+ビーダル|atk1;atk2
+コロトック|atk2
+スボミー|atk2
+ロズレイド|atk2
+ズガイドス|atk1;atk2
+ラムパルド|atk1;atk2
+タテトプス|atk1
+トリデプス|atk1
+ミノマダム|spa1 spe1
+ミノマダム(すなち)|spa1 spe1
+ミノマダム(ゴミ)|spa1 spe1
+ガーメイル|spa1 spe1
+ブイゼル|atk1
+フローゼル|atk1
+チェリンボ|atk2
+チェリム|atk2
+カラナクシ|atk1
+トリトドン|atk1
+エテボース|spa2
+フワンテ|spa1
+フワライド|spa1
+ミミロップ|atk2
+ムウマージ|spa1;spa2
+ドンカラス|spa1;spa2
+リーシャン|atk1;spa1
+スカンプー|spa2
+スカタンク|spa2
+ドーミラー|spa1
+ドータクン|spa1
+ウソハチ|atk1;spa1
+マネネ|spa1;spa2
+ペラップ|spa2
+ミカルゲ|spa1;spa2
+フカマル|atk2
+ガバイト|atk2
+ガブリアス|atk2
+ゴンベ|atk1;atk6
+リオル|atk1;atk2;spa2
+ルカリオ|atk1;atk2;spa1;spa2
+ヒポポタス|atk1
+カバルドン|atk1
+スコルピ|atk2
+ドラピオン|atk2
+グレッグル|atk1;spa2
+ドクロッグ|atk1;atk2;spa2
+マスキッパ|atk2
+ユキカブリ|atk1;atk2
+ユキノオー|atk1;atk2
+マニューラ|atk2;spa1;spa2
+ベロベルト|atk1;atk2;atk6
+ドサイドン|atk1;atk2
+モジャンボ|atk2
+エレキブル|atk1
+ブーバーン|atk1;atk6
+トゲキッス|spa2
+メガヤンマ|atk2
+リーフィア|atk1;atk2;spa1
+グレイシア|atk1;spa1
+グライオン|atk2
+マンムー|atk1
+ポリゴンZ|spa2
+エルレイド|atk1;atk2;spa1
+ダイノーズ|atk1
+ヨノワール|spa1
+ユキメノコ|spa2
+ロトム|spa2
+ヒートロトム|spa2
+ウォッシュロトム|spa2
+フロストロトム|spa2
+スピンロトム|spa2
+カットロトム|spa2
+ユクシー|spa1;spa2
+エムリット|spa1;spa2
+アグノム|spa1;spa2
+ディアルガ|atk1
+ディアルガ(オリジン)|atk1
+パルキア|atk1
+パルキア(オリジン)|atk1
+ギラティナ(アナザー)|spa1
+ギラティナ(オリジン)|spa1
+クレセリア|spa1
+マナフィ|spa1;spa3
+ダークライ|atk1;atk2;spa1;spa2
+シェイミ|atk2
+シェイミ(スカイ)|atk2
+アルセウス|atk1;atk1 spe1;atk2;spa1
+アルセウス(むし)|atk1;atk1 spe1;atk2;spa1
+アルセウス(あく)|atk1;atk1 spe1;atk2;spa1
+アルセウス(ドラゴン)|atk1;atk1 spe1;atk2;spa1
+アルセウス(でんき)|atk1;atk1 spe1;atk2;spa1
+アルセウス(フェアリー)|atk1;atk1 spe1;atk2;spa1
+アルセウス(かくとう)|atk1;atk1 spe1;atk2;spa1
+アルセウス(ほのお)|atk1;atk1 spe1;atk2;spa1
+アルセウス(ひこう)|atk1;atk1 spe1;atk2;spa1
+アルセウス(ゴースト)|atk1;atk1 spe1;atk2;spa1
+アルセウス(くさ)|atk1;atk1 spe1;atk2;spa1
+アルセウス(じめん)|atk1;atk1 spe1;atk2;spa1
+アルセウス(はくばじょうのすがた)|atk1;atk1 spe1;atk2;spa1
+アルセウス(どく)|atk1;atk1 spe1;atk2;spa1
+アルセウス(エスパー)|atk1;atk1 spe1;atk2;spa1
+アルセウス(いわ)|atk1;atk1 spe1;atk2;spa1
+アルセウス(はがね)|atk1;atk1 spe1;atk2;spa1
+アルセウス(みず)|atk1;atk1 spe1;atk2;spa1
+ツタージャ|atk1;atk2;spa1
+ジャノビー|atk1;atk2;spa1
+ジャローダ|atk1;atk2;spa1
+ポカブ|atk1
+チャオブー|atk1
+エンブオー|atk1
+ミジュマル|atk2
+フタチマル|atk2
+ダイケンキ|atk2
+ダイケンキ(ヒスイ)|atk2
+ミネズミ|atk2;spa2
+ミルホッグ|atk2;spa2
+チョロネコ|spa2
+レパルダス|spa2
+ヤナップ|spa2
+ヤナッキー|spa2
+バオップ|spa2
+バオッキー|spa2
+ヒヤップ|spa2
+ヒヤッキー|spa2
+ムンナ|atk1;spa1
+ムシャーナ|atk1;spa1
+ダンゴロ|atk1
+ガントル|atk1
+ギガイアス|atk1
+コロモリ|spa1;spa2
+ココロモリ|spa1;spa2
+モグリュー|atk1;atk2
+ドリュウズ|atk1;atk2
+タブンネ|spa1
+ドッコラー|atk1
+ドテッコツ|atk1
+ローブシン|atk1
+ナゲキ|atk1
+ダゲキ|atk1
+ハハコモリ|atk2;spa1
+ペンドラー|atk2
+ドレディア|atk2;spa1 spe1
+ドレディア(ヒスイ)|atk1 spe1;atk2
+メグロコ|atk1
+ワルビル|atk1
+ワルビアル|atk1
+ダルマッカ|atk6
+ダルマッカ(ガラル)|atk6
+ヒヒダルマ|atk1;atk6
+ヒヒダルマ(ガラル)|atk1;atk6
+イシズマイ|atk1;atk2;atk2 spa2 spe2
+イワパレス|atk1;atk2;atk2 spa2 spe2
+ズルッグ|atk1;atk1 spe1
+ズルズキン|atk1;atk1 spe1;atk2
+シンボラー|spa1
+デスマス|spa1;spa2
+デスマス(ガラル)|spa1;spa2
+デスカーン|spa1;spa2
+プロトーガ|atk1;atk2 spa2 spe2
+アバゴーラ|atk1;atk2 spa2 spe2
+ヤブクロン|atk1
+ダストダス|atk1
+ゾロア|atk2;spa1;spa2
+ゾロア(ヒスイ)|spa1;spa2
+ゾロアーク|atk2;spa1;spa2
+ゾロアーク(ヒスイ)|atk2;spa1;spa2
+チラーミィ|atk1 spe1;spa1
+チラチーノ|atk1 spe1;spa1
+ゴチム|spa1;spa2
+ゴチミル|spa1;spa2
+ゴチルゼル|spa1;spa2
+ユニラン|spa1
+ダブラン|spa1
+ランクルス|spa1
+メブキジカ|atk1;atk2
+カブルモ|atk2
+シュバルゴ|atk2
+ママンボウ|spa1
+テッシード|atk1
+ナットレイ|atk1;atk2
+ギアル|atk1 spe2
+ギギアル|atk1 spe2
+ギギギアル|atk1 spe2
+シビビール|atk1
+シビルドン|atk1
+リグレー|spa1;spa2
+オーベム|spa1;spa2
+ヒトモシ|spa1
+ランプラー|spa1
+シャンデラ|spa1
+キバゴ|atk1 spe1;atk2
+オノンド|atk1 spe1;atk2
+オノノクス|atk1 spe1;atk2
+ツンベアー|atk1;atk2
+チョボマキ|atk1
+アギルダー|atk1
+マッギョ|atk1
+マッギョ(ガラル)|atk1
+コジョフー|atk1;atk2;spa1
+コジョンド|atk1;atk2;spa1
+コマタナ|atk2
+キリキザン|atk2
+バッフロン|atk2
+ワシボン|atk1
+ウォーグル|atk1
+ウォーグル(ヒスイ)|atk1;spa1
+バルチャイ|spa2
+バルジーナ|spa2
+クイタラン|atk1
+モノズ|spa2
+ジヘッド|spa2
+サザンドラ|atk1 spe1;spa2
+メラルバ|spa1
+ウルガモス|spa1;spa1 spe1
+コバルオン|atk2;spa1
+テラキオン|atk2;spa1
+ビリジオン|atk2;spa1
+トルネロス|atk1;spa2
+トルネロス(れいじゅう)|atk1;spa2
+ボルトロス|atk1;spa2
+ボルトロス(れいじゅう)|atk1;spa2
+レシラム|atk1 spe1
+ゼクロム|atk1 spe1
+ランドロス|atk1;atk2;spa1;spa2
+ランドロス(れいじゅう)|atk1;atk2;spa1;spa2
+キュレム|atk1 spe1
+キュレム(ブラック)|atk1 spe1
+キュレム(ホワイト)|atk1 spe1
+ケルディオ|atk2;spa1
+ケルディオ(かくご)|atk2;spa1
+メロエッタ|atk2;spa1
+ハリマロン|atk1;atk6
+ハリボーグ|atk1;atk6
+ブリガロン|atk1;atk2;atk6
+フォッコ|spa1
+テールナー|spa1
+マフォクシー|spa1;spa2
+ゲコガシラ|atk2
+ゲッコウガ|atk2
+ゲッコウガ(きずなへんげ)|atk2
+ホルビー|atk1;atk2
+ホルード|atk1;atk2
+ヤヤコマ|atk2
+ヒノヤコマ|atk2
+ファイアロー|atk1;atk2
+ビビヨン|spa1;spa1 spe1
+フラベベ|spa1
+フラエッテ|spa1
+フラエッテ(えいえんのはな)|spa1
+フラージェス|spa1
+メェークル|atk1
+ゴーゴート|atk1
+ヤンチャム|atk1;atk2
+ゴロンダ|atk1;atk2
+ニャスパー|spa1;spa2
+ニャオニクス|spa1;spa2
+ニャオニクス(メス)|spa1;spa2
+ヒトツキ|atk2
+ニダンギル|atk2
+ギルガルド|atk2
+シュシュプ|spa1;spa2
+フレフワン|spa1;spa2
+ペロッパフ|spa1
+ペロリーム|spa1
+マーイーカ|spa1;spa2
+カラマネロ|spa1;spa2
+カメテテ|atk2;atk2 spa2 spe2
+ガメノデス|atk1;atk2;atk2 spa2 spe2
+ウデッポウ|atk2
+ブロスター|atk2
+チゴラス|atk1;atk1 spe1
+ガチゴラス|atk1;atk1 spe1
+アマルス|spa1
+アマルルガ|spa1
+ニンフィア|atk1;spa1
+ルチャブル|atk1;atk2
+メレシー|spa1
+ヌメラ|atk1
+ヌメイル|atk1
+ヌメイル(ヒスイ)|atk1
+ヌメルゴン|atk1
+ヌメルゴン(ヒスイ)|atk1
+クレッフィ|spa1
+オーロット|spa1
+パンプジン|spa2
+パンプジン(ちいさいサイズ)|spa2
+パンプジン(おおきいサイズ)|spa2
+パンプジン(とくだいサイズ)|spa2
+カチコール|atk1
+クレベース|atk1
+クレベース(ヒスイ)|atk1
+オンバーン|atk1 spe1
+ゼルネアス|spa1;spa2 spe2
+ジガルデ|atk1;atk1 spe1
+ディアンシー|spa1
+フーパ|spa1;spa2
+フーパ(ときはなたれし)|spa1;spa2
+モクロー|atk2;spa2
+フクスロー|atk2;spa2
+ジュナイパー|atk2;spa2
+ジュナイパー(ヒスイ)|atk1;atk2;spa2
+ニャビー|atk1;atk2;spa2
+ニャヒート|atk1;atk2;spa2
+ガオガエン|atk1;atk2;spa2
+アシレーヌ|spa1
+ツツケラ|atk2
+ケララッパ|atk2
+ドデカバシ|atk2
+デカグース|atk1
+マケンカニ|atk1
+ケケンカニ|atk1
+オドリドリ|atk2;spa1;spa1 spe1
+オドリドリ(ぱちぱち)|atk2;spa1;spa1 spe1
+オドリドリ(ふらふら)|atk2;spa1;spa1 spe1
+オドリドリ(まいまい)|atk2;spa1;spa1 spe1
+アブリー|spa1;spa1 spe1
+アブリボン|spa1;spa1 spe1
+イワンコ|atk2
+イワンコ(たそがれ)|atk2
+ルガルガン(まひる)|atk1;atk2
+ルガルガン(まよなか)|atk1;atk2
+ルガルガン(たそがれ)|atk1;atk2
+ドロバンコ|atk1
+バンバドロ|atk1
+カリキリ|atk2
+ラランテス|atk2
+ヤトウモリ|spa2
+エンニュート|atk1 spe1;spa2
+ヌイコグマ|atk1;atk2
+キテルグマ|atk1;atk2
+キュワワー|spa1
+ヤレユータン|spa1;spa2
+ナゲツケサル|atk1
+グソクムシャ|atk1;atk2
+ナマコブシ|atk1
+タイプ:ヌル|atk2
+シルヴァディ|atk2
+シルヴァディ(むし)|atk2
+シルヴァディ(あく)|atk2
+シルヴァディ(ドラゴン)|atk2
+シルヴァディ(でんき)|atk2
+シルヴァディ(フェアリー)|atk2
+シルヴァディ(かくとう)|atk2
+シルヴァディ(ほのお)|atk2
+シルヴァディ(ひこう)|atk2
+シルヴァディ(ゴースト)|atk2
+シルヴァディ(くさ)|atk2
+シルヴァディ(じめん)|atk2
+シルヴァディ(はくばじょうのすがた)|atk2
+シルヴァディ(どく)|atk2
+シルヴァディ(エスパー)|atk2
+シルヴァディ(いわ)|atk2
+シルヴァディ(はがね)|atk2
+シルヴァディ(みず)|atk2
+メテノ|atk2 spa2 spe2;spa1
+ネッコアラ|atk1;atk2;spa1
+バクガメス|atk1;atk2 spa2 spe2
+ミミッキュ|atk1;atk2
+ハギギシリ|atk1;atk2;spa1
+ジジーロン|atk1 spe1;spa1
+ダダリン|atk2
+ジャラコ|atk1;atk1 spe1;atk2
+ジャランゴ|atk1;atk1 spe1;atk2
+ジャラランガ|atk1;atk1 spa1 spe1;atk1 spe1;atk2;atk6
+カプ・コケコ|spa1
+カプ・テテフ|spa1
+カプ・ブルル|atk1;atk2;spa1
+カプ・レヒレ|spa1
+ソルガレオ|spa1
+ルナアーラ|spa1
+マッシブーン|atk1
+フェローチェ|spa1 spe1
+デンジュモク|spa1
+カミツルギ|atk2;spa1
+ネクロズマ|atk1 spe1;atk2;spa1
+マギアナ|atk1 spe2;spa1
+マーシャドー|atk1;spa1
+ベベノム|spa2
+アーゴヨン|atk1 spe1;spa2
+ズガドーン|spa1
+ゼラオラ|atk1;spa1
+サルノリ|atk2
+バチンキー|atk2
+ゴリランダー|atk1;atk2
+ラビフット|atk1;atk2
+エースバーン|atk1;atk2
+インテレオン|atk2
+ホシガリス|atk1;atk6
+ヨクバリス|atk1;atk2;atk6
+ココガラ|spa2
+アオガラス|spa2
+アーマーガア|atk1;spa2
+レドームシ|spa1
+イオルブ|spa1
+クスネ|spa2
+フォクスライ|spa2
+バイウールー|atk2
+カムカメ|atk2 spa2 spe2
+カジリガメ|atk2;atk2 spa2 spe2
+パルスワン|atk1
+タンドン|atk1
+トロッゴン|atk1
+セキタンザン|atk1
+アップリュー|atk1 spe1
+タルップル|atk1
+スナヘビ|atk1
+サダイジャ|atk1
+ストリンダー(ハイ)|atk1 spe2
+ヤクデ|atk1
+マルヤクデ|atk1
+タタッコ|atk1
+オトスパス|atk1
+ヤバチャ|atk2 spa2 spe2;spa1;spa2
+ポットデス|atk2 spa2 spe2;spa1;spa2
+ミブリム|spa1
+テブリム|spa1
+ブリムオン|atk2;spa1
+ベロバー|spa2
+ギモー|spa2
+オーロンゲ|atk1;spa2
+タチフサグマ|atk1
+ニャイキング|atk1;atk2;spa2
+サニゴーン|spa1
+ネギガナイト|atk1;atk2
+バリコオル|spa1;spa2
+デスバーン|spa1;spa2
+マホイップ|spa1
+タイレーツ|atk1;atk1 spa1 spe1;atk2
+バチンウニ|atk1
+モスノウ|spa1;spa1 spe1
+イシヘンジン|atk1
+コオリッポ|atk6
+イエッサン|spa1
+イエッサン(メス)|spa1
+モルペコ|spa2
+ゾウドウ|atk1
+ダイオウドウ|atk1
+ジュラルドン|atk2
+ドロンチ|atk1 spe1
+ドラパルト|atk1 spe1
+ザシアン|atk2
+ムゲンダイナ|atk1 spe1
+ムゲンダイナ(ムゲンダイマックス)|atk1 spe1
+ダクマ|atk1;atk2
+ウーラオス(いちげき)|atk1;atk2
+ウーラオス(れんげき)|atk1;atk2
+ザルード|atk1;atk2;spa2
+レジドラゴ|atk1 spe1
+ブリザポス|atk1;atk2
+レイスポス|spa1;spa2
+バドレックス|spa1
+バドレックス(はくばじょうのすがた)|atk1;atk2;spa1
+バドレックス(こくばじょうのすがた)|spa1;spa2
+アヤシシ|atk1;spa1
+バサギリ|atk2
+ガチグマ|atk1;atk2;atk6
+ガチグマ(アカツキ)|atk2;spa1
+オオニューラ|atk1;atk2;spa1;spa2
+ハリーマン|atk1;atk2
+ラブトロス|spa1
+ラブトロス(れいじゅう)|spa1
+ニャオハ|spa2
+ニャローテ|spa2
+マスカーニャ|spa2
+ホゲータ|atk1
+アチゲータ|atk1
+ウェーニバル|atk1;atk2
+グルトン|atk1
+パフュートン|atk1
+パフュートン(メス)|atk1
+エクスレッグ|atk2
+パーモット|atk1
+イッカネズミ|atk1 spe1
+コジオ|atk1
+ジオヅム|atk1
+キョジオーン|atk1
+グレンアルマ|spa1
+ソウブレイズ|atk1;atk2
+マフィティフ|atk1
+シルシュルー|atk2;spa2
+タギングル|atk2;spa2
+ガケガニ|atk2
+ベラカス|spa1
+ヒラヒナ|spa1
+クエスパトラ|spa1
+カヌチャン|atk2
+ナカヌチャン|atk2
+デカヌチャン|atk2
+オトシドリ|atk1;spa2
+イルカマン(ナイーブ)|atk1
+ブロロン|atk1
+ブロロローム|atk1;atk1 spe2
+モトトカゲ|atk1 spe2
+ミミズズ|atk1
+カラミンゴ|atk1;atk2
+アルクジラ|atk1;atk6
+ハルクジラ|atk1;atk6
+ミガルーサ|atk2 spa2 spe2
+ヘイラッシャ|atk1
+シャリタツ|atk1 spe1;spa2
+シャリタツ(たれたすがた)|atk1 spe1;spa2
+シャリタツ(のびたすがた)|atk1 spe1;spa2
+コノヨザル|atk1
+ドオー|atk1
+リキキリン|atk1;spa1;spa2
+ノココッチ|atk1;spa1
+ドドゲザン|atk2
+イダイナキバ|atk1
+サケブシッポ|atk1;spa1
+ハバタクカミ|spa1
+チヲハウハネ|atk1
+テツノカイナ|atk2;atk6
+テツノイバラ|atk1;atk1 spe1;atk2
+セビエ|atk2
+セゴール|atk2
+セグレイブ|atk1 spe1;atk2
+コレクレー|spa2
+サーフゴー|spa2
+パオジアン|atk2
+イーユイ|spa2
+トドロクツキ|atk1 spe1
+テツノブジン|atk2;spa1
+コライドン|atk1;atk2
+ミライドン|atk2;spa1
+ウネルミナモ|atk1 spe1
+テツノイサハ|atk2;spa1
+チャデス|spa1;spa2
+ヤバソチャ|spa1;spa2
+イイネイヌ|atk1
+マシマシラ|spa1;spa2
+キチキギス|atk2;spa1;spa2
+オーガポン(みどりのめん)|atk2
+オーガポン(いどのめん)|atk2
+オーガポン(かまどのめん)|atk2
+オーガポン(いしずえのめん)|atk2
+ブリジュラス|atk2
+カミツオロチ|atk1;spa2
+ウガツホムラ|atk1 spe1
+タケルライコ|spa1
+テツノイワオ|atk2
+テツノカシラ|atk2;spa1
+テラパゴス|spa1
+モモワロウ|spa2
+イルカマン(マイティ)|atk1

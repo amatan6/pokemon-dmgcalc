@@ -23,6 +23,7 @@ python3 build.py
 | `data/pokedata.json` | ポケモン・フォルム（メガシンカ等）・技。Pokémon Showdown の公開データに PokeAPI の日本語名を付けたもの |
 | `data/learnsets.txt` | 覚える技とチャンピオンズ出場の一覧（`tools/make_learnsets.py` で Pokémon Showdown の公開データから生成） |
 | `data/move_traits.txt` | 反動・溜め・反動休みなど技の癖（`tools/make_movetraits.py` で Pokémon Showdown の公開データから生成。手持ちタブで使用） |
+| `data/setup.txt` | 攻撃・特攻を上げる積み技を覚えるポケモンの一覧（`tools/make_learnsets.py` で生成。注意表示に使用） |
 | `data/gmax.txt` | キョダイマックス技（ベース名\|技名\|タイプ） |
 | `data/zmoves.txt` | Zわざ（タイプ別と専用） |
 | `data/curated_pokemon.txt` | 主要ポケモンの初期技構成 |
